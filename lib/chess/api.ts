@@ -1,0 +1,123 @@
+import type { GameView } from "@/lib/server/games"
+
+export type { GameView }
+export type ClientGame = GameView & { fetchedAt: number }
+
+export interface PlayerInfo {
+  id: string
+  name: string
+  wins: number
+  losses: number
+  draws: number
+  isPi: boolean
+}
+
+export interface SessionInfo {
+  token: string
+  player: PlayerInfo
+  activeGameId: string | null
+}
+
+export interface HistoryEntry {
+  id: string
+  seat: "w" | "b"
+  outcome: "win" | "loss" | "draw"
+  reason: string | null
+  opponent: string
+  timeMs: number
+  finishedAt: number | null
+  moves: string[]
+}
+
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    public code: string,
+    public data: Record<string, unknown> = {},
+  ) {
+    super(code)
+  }
+}
+
+let authToken: string | null = null
+let initialSession: SessionInfo | null = null
+export const setAuthToken = (token: string | null) => { authToken = token }
+export const setInitialSession = (session: SessionInfo) => { initialSession = session }
+
+export async function api<T>(path: string, body?: Record<string, unknown>): Promise<T> {
+  const response = await fetch(path, {
+    method: body ? "POST" : "GET",
+    headers: {
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  })
+  const data = (await response.json().catch(() => ({}))) as Record<string, unknown>
+  if (!response.ok) throw new ApiError(response.status, String(data.error ?? "SERVER_ERROR"), data)
+  return data as T
+}
+
+const ERROR_TEXT: Record<string, string> = {
+  UNAUTHORIZED: "Phiên đăng nhập đã hết hạn, đang kết nối lại.",
+  ROOM_NOT_FOUND: "Không tìm thấy phòng với mã này.",
+  ROOM_FULL: "Phòng này đã đủ người.",
+  INVALID_CODE: "Mã phòng không hợp lệ.",
+  ALREADY_IN_GAME: "Bạn đang có một ván cờ đang diễn ra.",
+  ILLEGAL_MOVE: "Nước đi không hợp lệ.",
+  NOT_YOUR_TURN: "Chưa đến lượt của bạn.",
+  GAME_NOT_ACTIVE: "Ván cờ đã kết thúc.",
+  NO_DRAW_OFFER: "Đối thủ chưa xin hòa.",
+  DB_NOT_CONFIGURED: "Máy chủ chưa kết nối cơ sở dữ liệu.",
+  PI_AUTH_FAILED: "Không xác thực được tài khoản Pi.",
+  PI_API_UNAVAILABLE: "Pi Network đang tạm thời không phản hồi. Vui lòng thử lại sau.",
+}
+
+export const errorText = (error: unknown) =>
+  error instanceof ApiError ? (ERROR_TEXT[error.code] ?? "Đã có lỗi xảy ra, vui lòng thử lại.") : "Mất kết nối mạng."
+
+export const REASON_TEXT: Record<string, string> = {
+  checkmate: "Chiếu hết",
+  stalemate: "Hết nước đi hợp lệ",
+  insufficient: "Không đủ quân để chiếu hết",
+  fifty: "Luật 50 nước",
+  repetition: "Lặp lại thế cờ 3 lần",
+  resign: "Đầu hàng",
+  timeout: "Hết giờ",
+  agreement: "Hai bên đồng ý hòa",
+}
+
+export const TIME_OPTIONS = [3, 5, 10, 15, 30]
+
+export function formatClock(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000))
+  const minutes = Math.floor(total / 60)
+  const seconds = total % 60
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+}
+
+type PiGlobal = { authenticate?: (scopes: string[], onIncomplete: (payment: unknown) => void) => Promise<{ accessToken?: string }> }
+
+function getPiAccessToken(): Promise<string | null> {
+  const pi = (window as unknown as { Pi?: PiGlobal }).Pi
+  if (!pi?.authenticate) return Promise.resolve(null)
+  const attempt = pi
+    .authenticate(["username"], () => {})
+    .then((auth) => auth?.accessToken ?? null)
+    .catch(() => null)
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 5000))
+  return Promise.race([attempt, timeout])
+}
+
+const GUEST_KEY = "chess.guest-token"
+
+export async function openSession(): Promise<SessionInfo> {
+  if (initialSession) { const session = initialSession; initialSession = null; return session }
+  const piAccessToken = await getPiAccessToken()
+  const guestToken = piAccessToken ? undefined : (sessionStorage.getItem(GUEST_KEY) ?? undefined)
+  const session = await api<SessionInfo>("/api/session", { piAccessToken, guestToken })
+  setAuthToken(session.token)
+  if (!piAccessToken) sessionStorage.setItem(GUEST_KEY, session.token)
+  return session
+}

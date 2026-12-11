@@ -1,0 +1,246 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { Button } from "@/components/ui/button"
+import { ChessBoard } from "@/components/chess/chess-board"
+import { PlayerBar } from "@/components/chess/player-bar"
+import { WaitingRoom } from "@/components/chess/waiting-room"
+import { ResultPanel } from "@/components/chess/result-panel"
+import { useChessGame, useGameClock } from "@/hooks/use-chess-game"
+import { api, errorText, type GameView } from "@/lib/chess/api"
+import type { Promotion } from "@/lib/chess/engine"
+import { cn } from "@/lib/utils"
+
+interface GameScreenProps {
+  gameId: string
+  onLeave: () => void
+  onSwitchGame: (id: string) => void
+}
+
+export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
+  const { data: game, error, mutate, applyView } = useChessGame(gameId)
+  const clock = useGameClock(game)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [confirmResign, setConfirmResign] = useState(false)
+  const [dismissedResult, setDismissedResult] = useState(false)
+  const flagChecked = useRef(false)
+
+  const rematchGameId = game?.rematchGameId
+  useEffect(() => {
+    if (rematchGameId) onSwitchGame(rematchGameId)
+  }, [rematchGameId, onSwitchGame])
+
+  const mySeat = game?.seat
+  const myClock = mySeat === "w" ? clock.white : clock.black
+  const opponentClock = mySeat === "w" ? clock.black : clock.white
+  const expired = game?.status === "active" && (clock.white <= 0 || clock.black <= 0)
+  useEffect(() => {
+    if (expired && !flagChecked.current) {
+      flagChecked.current = true
+      void mutate()
+    }
+    if (!expired) flagChecked.current = false
+  }, [expired, mutate])
+
+  useEffect(() => {
+    if (!notice) return
+    const id = setTimeout(() => setNotice(null), 3500)
+    return () => clearTimeout(id)
+  }, [notice])
+
+  useEffect(() => {
+    if (!confirmResign) return
+    const id = setTimeout(() => setConfirmResign(false), 3000)
+    return () => clearTimeout(id)
+  }, [confirmResign])
+
+  async function send<T extends GameView>(path: string, body: Record<string, unknown>) {
+    if (busy) return
+    setBusy(true)
+    try {
+      applyView(await api<T>(path, body))
+    } catch (e) {
+      setNotice(errorText(e))
+      void mutate()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const doMove = (from: number, to: number, promotion?: Promotion) =>
+    send(`/api/games/${gameId}/move`, { from, to, promotion })
+  const doAction = (type: string) => send(`/api/games/${gameId}/action`, { type })
+
+  if (!game) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center p-6 text-muted-foreground">
+        {error ? "Không tải được ván cờ. Đang thử lại..." : "Đang tải ván cờ..."}
+        {error && (
+          <Button variant="secondary" className="ml-3" onClick={onLeave}>
+            Về sảnh
+          </Button>
+        )}
+      </div>
+    )
+  }
+
+  if (game.status === "waiting") {
+    return <WaitingRoom game={game} offline={Boolean(error)} onCancel={onLeave} />
+  }
+
+  const seat = game.seat
+  const opponentSeat = seat === "w" ? "b" : "w"
+  const myName = (seat === "w" ? game.whiteName : game.blackName) ?? "Bạn"
+  const opponentName = (seat === "w" ? game.blackName : game.whiteName) ?? "Đối thủ"
+  const active = game.status === "active"
+  const myTurn = active && game.turn === seat
+  const offlineSelf = Boolean(error)
+  const theyOfferedDraw = active && game.drawOfferBy === opponentSeat
+  const iOfferedDraw = active && game.drawOfferBy === seat
+
+  const statusText = !active
+    ? "Ván cờ đã kết thúc"
+    : game.inCheck
+      ? myTurn
+        ? "Bạn đang bị chiếu!"
+        : "Đối thủ đang bị chiếu"
+      : myTurn
+        ? "Đến lượt bạn"
+        : "Đang chờ đối thủ đi"
+
+  const movePairs: { n: number; white: string; black?: string }[] = []
+  for (let i = 0; i < game.moves.length; i += 2) {
+    movePairs.push({ n: i / 2 + 1, white: game.moves[i].san, black: game.moves[i + 1]?.san })
+  }
+
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-2 px-3 pb-6 pt-3 lg:max-w-5xl lg:flex-row lg:items-start lg:gap-6">
+      <section className="flex flex-1 flex-col gap-2" aria-label="Bàn cờ">
+        {(offlineSelf || (!game.opponentOnline && active)) && (
+          <p role="status" className="rounded-md bg-destructive/20 px-3 py-1.5 text-center text-sm text-foreground">
+            {offlineSelf
+              ? "Bạn đang mất kết nối. Đang tự động kết nối lại..."
+              : "Đối thủ đang mất kết nối. Ván cờ vẫn tiếp tục, đồng hồ không dừng."}
+          </p>
+        )}
+        {notice && (
+          <p role="alert" className="rounded-md bg-accent px-3 py-1.5 text-center text-sm text-accent-foreground">
+            {notice}
+          </p>
+        )}
+
+        <PlayerBar
+          name={opponentName}
+          color={opponentSeat}
+          remainingMs={opponentClock}
+          isTurn={active && game.turn === opponentSeat}
+          online={game.opponentOnline}
+        />
+        <ChessBoard
+          fen={game.fen}
+          seat={seat}
+          lastMove={game.lastMove}
+          inCheck={game.inCheck}
+          canMove={myTurn && !busy}
+          onMove={doMove}
+        />
+        <PlayerBar
+          name={myName}
+          color={seat}
+          remainingMs={myClock}
+          isTurn={myTurn}
+          online={!offlineSelf}
+          isYou
+        />
+
+        <p
+          aria-live="polite"
+          className={cn(
+            "text-center font-display text-xl",
+            game.inCheck && myTurn ? "text-destructive-foreground" : "text-foreground",
+          )}
+        >
+          {statusText}
+        </p>
+
+        {theyOfferedDraw && (
+          <div className="flex items-center justify-between gap-2 rounded-md border border-primary bg-card px-3 py-2">
+            <span className="text-sm">Đối thủ xin hòa</span>
+            <div className="flex gap-2">
+              <Button size="sm" onClick={() => doAction("accept-draw")} disabled={busy}>
+                Chấp nhận
+              </Button>
+              <Button size="sm" variant="secondary" onClick={() => doAction("decline-draw")} disabled={busy}>
+                Từ chối
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {active ? (
+          <div className="grid grid-cols-2 gap-2">
+            {iOfferedDraw ? (
+              <Button variant="secondary" onClick={() => doAction("cancel-draw")} disabled={busy}>
+                Hủy xin hòa
+              </Button>
+            ) : (
+              <Button variant="secondary" onClick={() => doAction("offer-draw")} disabled={busy || theyOfferedDraw}>
+                Xin hòa
+              </Button>
+            )}
+            <Button
+              variant={confirmResign ? "destructive" : "secondary"}
+              disabled={busy}
+              onClick={() => {
+                if (confirmResign) {
+                  setConfirmResign(false)
+                  void doAction("resign")
+                } else setConfirmResign(true)
+              }}
+            >
+              {confirmResign ? "Xác nhận đầu hàng" : "Đầu hàng"}
+            </Button>
+          </div>
+        ) : (
+          dismissedResult && (
+            <div className="grid grid-cols-2 gap-2">
+              <Button onClick={() => setDismissedResult(false)}>Xem kết quả</Button>
+              <Button variant="secondary" onClick={onLeave}>
+                Về sảnh
+              </Button>
+            </div>
+          )
+        )}
+      </section>
+
+      <aside className="rounded-md border border-border bg-card/70 p-3 lg:w-64" aria-label="Lịch sử nước đi">
+        <h2 className="mb-2 font-display text-lg">Nước đi</h2>
+        {movePairs.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Chưa có nước đi nào.</p>
+        ) : (
+          <ol className="grid max-h-28 grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-0.5 overflow-y-auto text-sm tabular-nums lg:max-h-[28rem]">
+            {movePairs.map((p) => (
+              <li key={p.n} className="contents">
+                <span className="text-muted-foreground">{p.n}.</span>
+                <span>{p.white}</span>
+                <span>{p.black ?? ""}</span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </aside>
+
+      {!active && !dismissedResult && (
+        <ResultPanel
+          game={game}
+          busy={busy}
+          onRematch={() => doAction("rematch")}
+          onDeclineRematch={() => doAction("decline-rematch")}
+          onLeave={onLeave}
+          onClose={() => setDismissedResult(true)}
+        />
+      )}
+    </main>
+  )
+}

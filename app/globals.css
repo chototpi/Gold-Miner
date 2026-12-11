@@ -1,0 +1,114 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  /* Classic club table: green baize, walnut board, ivory pieces, brass accents */
+  --background: oklch(0.25 0.045 165);
+  --foreground: oklch(0.95 0.02 90);
+  --card: oklch(0.31 0.05 160);
+  --card-foreground: oklch(0.95 0.02 90);
+  --popover: oklch(0.31 0.05 160);
+  --popover-foreground: oklch(0.95 0.02 90);
+  --primary: oklch(0.78 0.12 82);
+  --primary-foreground: oklch(0.22 0.04 70);
+  --secondary: oklch(0.38 0.05 158);
+  --secondary-foreground: oklch(0.95 0.02 90);
+  --muted: oklch(0.36 0.04 160);
+  --muted-foreground: oklch(0.76 0.03 120);
+  --accent: oklch(0.78 0.12 82);
+  --accent-foreground: oklch(0.22 0.04 70);
+  --destructive: oklch(0.52 0.19 27);
+  --destructive-foreground: oklch(0.97 0.02 90);
+  --border: oklch(0.42 0.05 158);
+  --input: oklch(0.42 0.05 158);
+  --ring: oklch(0.78 0.12 82);
+  --radius: 0.5rem;
+
+  --square-light: oklch(0.85 0.06 85);
+  --square-dark: oklch(0.52 0.09 55);
+  --board-frame: oklch(0.33 0.06 50);
+  --highlight: oklch(0.82 0.15 95);
+  --check: oklch(0.6 0.2 27);
+  --piece-light: oklch(0.97 0.015 90);
+  --piece-dark: oklch(0.2 0.02 60);
+  --online: oklch(0.62 0.15 150);
+}
+
+@theme inline {
+  --font-sans: var(--font-chess-sans);
+  --font-display: var(--font-chess-display);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-square-light: var(--square-light);
+  --color-square-dark: var(--square-dark);
+  --color-board-frame: var(--board-frame);
+  --color-highlight: var(--highlight);
+  --color-check: var(--check);
+  --color-piece-light: var(--piece-light);
+  --color-piece-dark: var(--piece-dark);
+  --color-online: var(--online);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+    background-image: radial-gradient(120% 60% at 50% 0%, oklch(0.32 0.06 160 / 0.7), transparent 70%);
+    background-attachment: fixed;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior-y: none;
+  }
+  button {
+    touch-action: manipulation;
+  }
+}
+
+.font-display {
+  font-family: var(--font-chess-display), Georgia, serif;
+}
+
+.piece-light {
+  color: var(--piece-light);
+  -webkit-text-stroke: 0.045em var(--piece-dark);
+  paint-order: stroke fill;
+  text-shadow: 0 0.04em 0.06em oklch(0 0 0 / 0.35);
+}
+
+.piece-dark {
+  color: var(--piece-dark);
+  -webkit-text-stroke: 0.02em oklch(0.75 0.03 80);
+  paint-order: stroke fill;
+  text-shadow: 0 0.04em 0.06em oklch(0 0 0 / 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-spin,
+  .animate-pulse {
+    animation: none !important;
+  }
+}
