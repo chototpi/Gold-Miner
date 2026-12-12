@@ -61,7 +61,7 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
 
   return (
     <div className="relative w-full rounded-md bg-board-frame p-2 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] sm:p-3">
-      <div className="@container grid aspect-square w-full grid-cols-8 overflow-hidden rounded-sm" role="grid" aria-label="Bàn cờ">
+      <div className="@container grid aspect-square w-full grid-cols-8 [grid-template-rows:repeat(8,minmax(0,1fr))] overflow-hidden rounded-sm" role="grid" aria-label="Bàn cờ">
         {Array.from({ length: 64 }, (_, i) => {
           const square = flipped ? 63 - i : i
           const row = square >> 3
@@ -85,7 +85,7 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
               aria-selected={selected === square}
               onClick={() => handleSquare(square)}
               className={cn(
-                "relative flex items-center justify-center",
+                "relative flex h-full w-full min-h-0 min-w-0 aspect-square items-center justify-center overflow-hidden p-0",
                 dark ? "bg-square-dark" : "bg-square-light",
                 isLast && "after:absolute after:inset-0 after:bg-highlight/45",
                 selected === square && "bg-highlight/80",
