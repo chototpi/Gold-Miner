@@ -92,18 +92,25 @@
   font-family: var(--font-chess-display), Georgia, serif;
 }
 
+/* Fill the chess glyph itself; do not add any background behind it. */
 .piece-light {
-  color: #fffdf4;
-  -webkit-text-stroke: 0.055em #30251c;
+  color: #ffffff;
+  -webkit-text-fill-color: #ffffff;
+  -webkit-text-stroke: 0.075em #24180f;
   paint-order: stroke fill;
-  text-shadow: 0 0.06em 0.08em rgb(0 0 0 / 0.55);
+  text-shadow:
+    0 0.045em 0.04em rgb(0 0 0 / 0.7),
+    0 0.01em 0.015em rgb(0 0 0 / 0.9);
 }
 
 .piece-dark {
-  color: #17120f;
-  -webkit-text-stroke: 0.045em #f4dfb5;
+  color: #111111;
+  -webkit-text-fill-color: #111111;
+  -webkit-text-stroke: 0.07em #f7e7c5;
   paint-order: stroke fill;
-  text-shadow: 0 0.06em 0.08em rgb(0 0 0 / 0.65);
+  text-shadow:
+    0 0.045em 0.04em rgb(0 0 0 / 0.65),
+    0 0.01em 0.015em rgb(255 255 255 / 0.35);
 }
 
 
