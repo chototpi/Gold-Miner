@@ -84,9 +84,13 @@ export async function sweepRooms(now: number) {
   const cutoff = now - ROOM_EVICT_AFTER_MS
   for (const n of [1, 2]) {
     await query(
-      `UPDATE chess_rooms r SET p${n}_id = NULL, p${n}_name = NULL, p${n}_seen = 0
-       WHERE r.p${n}_id IS NOT NULL AND r.p${n}_seen < $1
-         AND NOT EXISTS (SELECT 1 FROM chess_games g WHERE g.id = r.game_id AND g.status = 'active')`,
+      `WITH evicted AS (
+         UPDATE chess_rooms r SET p${n}_id = NULL, p${n}_name = NULL, p${n}_seen = 0
+         WHERE r.p${n}_id IS NOT NULL AND r.p${n}_seen < $1
+           AND NOT EXISTS (SELECT 1 FROM chess_games g WHERE g.id = r.game_id AND g.status = 'active')
+         RETURNING r.id
+       )
+       DELETE FROM chess_room_messages WHERE room_id IN (SELECT id FROM evicted)`,
       [cutoff],
     )
   }
