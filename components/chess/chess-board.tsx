@@ -108,7 +108,7 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
                   className={cn(
                     "relative z-10 select-none leading-none",
                     piece.toLowerCase() === "p" ? "text-[6.5cqw]" : "text-[10.4cqw]",
-                    colorOf(piece) === "w" ? "piece-light" : "piece-dark",
+                    colorOf(piece) === "w" ? "piece-light piece-bg-light" : "piece-dark piece-bg-dark",
                   )}
                 >
                   {GLYPH[piece.toLowerCase()]}
@@ -147,7 +147,7 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
                   }}
                   className="flex size-14 items-center justify-center rounded-md bg-square-light hover:bg-highlight"
                 >
-                  <span className={cn("text-4xl leading-none", seat === "w" ? "piece-light" : "piece-dark")}>
+                  <span className={cn("text-4xl leading-none", seat === "w" ? "piece-light piece-bg-light" : "piece-dark piece-bg-dark")}>
                     {GLYPH[choice]}
                     {"\uFE0E"}
                   </span>
