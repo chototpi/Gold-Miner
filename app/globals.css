@@ -106,23 +106,6 @@
   text-shadow: 0 0.06em 0.08em rgb(0 0 0 / 0.65);
 }
 
-/* Solid identity backgrounds for every chess piece */
-.piece-bg-light,
-.piece-bg-dark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.18em;
-  padding: 0.035em 0.10em;
-}
-
-.piece-bg-light {
-  background-color: #ffffff;
-}
-
-.piece-bg-dark {
-  background-color: #000000;
-}
 
 @media (prefers-reduced-motion: reduce) {
   .animate-spin,
