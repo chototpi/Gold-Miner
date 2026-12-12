@@ -108,10 +108,15 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
   const seat = game.seat
   const opponentSeat = seat === "w" ? "b" : "w"
   const active = game.status === "active"
-  const waiting = game.status === "waiting"
-  const finished = game.status === "finished"
+  // In an open room, the previous match is finished but the remaining player
+  // stays in the room and waits for a new opponent.
+  const roomWaiting = game.mode === "room" && game.opponentLeft && game.status === "finished"
+  const waiting = game.status === "waiting" || roomWaiting
+  const finished = game.status === "finished" && !roomWaiting
   const myName = (seat === "w" ? game.whiteName : game.blackName) ?? "You"
-  const opponentName = (seat === "w" ? game.blackName : game.whiteName) ?? (waiting ? "Waiting for opponent..." : "Opponent")
+  const opponentName = roomWaiting
+    ? "Waiting for opponent..."
+    : (seat === "w" ? game.blackName : game.whiteName) ?? (waiting ? "Waiting for opponent..." : "Opponent")
   const myTurn = active && game.turn === seat
   const offlineSelf = Boolean(error)
   const theyOfferedDraw = active && game.drawOfferBy === opponentSeat
