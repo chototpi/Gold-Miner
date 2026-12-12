@@ -106,7 +106,8 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "relative z-10 select-none text-[10.4cqw] leading-none",
+                    "relative z-10 select-none leading-none",
+                    piece.toLowerCase() === "p" ? "text-[8.2cqw]" : "text-[10.4cqw]",
                     colorOf(piece) === "w" ? "piece-light" : "piece-dark",
                   )}
                 >
