@@ -152,42 +152,6 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
           </p>
         )}
 
-        <PlayerBar
-          name={opponentName}
-          color={opponentSeat}
-          remainingMs={opponentClock}
-          isTurn={active && game.turn === opponentSeat}
-          online={game.opponentOnline}
-        />
-        <ChessBoard
-          fen={game.fen}
-          seat={seat}
-          lastMove={game.lastMove}
-          inCheck={game.inCheck}
-          canMove={myTurn && !busy}
-          onMove={doMove}
-        />
-        <PlayerBar
-          name={myName}
-          color={seat}
-          remainingMs={myClock}
-          isTurn={myTurn}
-          online={!offlineSelf}
-          isYou
-        />
-
-        <p
-          aria-live="polite"
-          className={cn(
-            "text-center font-display text-xl",
-            game.inCheck && myTurn ? "text-destructive-foreground" : "text-foreground",
-          )}
-        >
-          {statusText}
-        </p>
-
-        {game.mode === "room" && game.inRoom && <RoomChat gameId={gameId} />}
-
         {theyOfferedDraw && (
           <div className="flex items-center justify-between gap-2 rounded-md border border-primary bg-card px-3 py-2">
             <span className="text-sm">Opponent offers a draw</span>
@@ -253,6 +217,44 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
             </div>
           )
         )}
+
+        <PlayerBar
+          name={opponentName}
+          color={opponentSeat}
+          remainingMs={opponentClock}
+          isTurn={active && game.turn === opponentSeat}
+          online={game.opponentOnline}
+        />
+        <ChessBoard
+          fen={game.fen}
+          seat={seat}
+          lastMove={game.lastMove}
+          inCheck={game.inCheck}
+          canMove={myTurn && !busy}
+          onMove={doMove}
+        />
+        <PlayerBar
+          name={myName}
+          color={seat}
+          remainingMs={myClock}
+          isTurn={myTurn}
+          online={!offlineSelf}
+          isYou
+        />
+
+        <p
+          aria-live="polite"
+          className={cn(
+            "text-center font-display text-xl",
+            game.inCheck && myTurn ? "text-destructive-foreground" : "text-foreground",
+          )}
+        >
+          {statusText}
+        </p>
+
+        {game.mode === "room" && game.inRoom && <RoomChat gameId={gameId} />}
+
+
       </section>
 
       <aside className="rounded-md border border-border bg-card/70 p-3 lg:w-64" aria-label="Move history">
