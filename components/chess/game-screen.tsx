@@ -98,21 +98,27 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
     )
   }
 
-  if (game.status === "waiting") {
+  // Open rooms go straight to the board while waiting for a second player;
+  // random / private-code games keep the dedicated waiting screen.
+  if (game.status === "waiting" && game.mode !== "room") {
     return <WaitingRoom game={game} offline={Boolean(error)} onCancel={onLeave} />
   }
 
   const seat = game.seat
   const opponentSeat = seat === "w" ? "b" : "w"
   const myName = (seat === "w" ? game.whiteName : game.blackName) ?? "You"
-  const opponentName = (seat === "w" ? game.blackName : game.whiteName) ?? "Opponent"
+  const opponentName = (seat === "w" ? game.blackName : game.whiteName) ?? (waiting ? "Waiting for opponent..." : "Opponent")
   const active = game.status === "active"
+  const waiting = game.status === "waiting"
+  const finished = game.status === "finished"
   const myTurn = active && game.turn === seat
   const offlineSelf = Boolean(error)
   const theyOfferedDraw = active && game.drawOfferBy === opponentSeat
   const iOfferedDraw = active && game.drawOfferBy === seat
 
-  const statusText = !active
+  const statusText = waiting
+    ? "Waiting for a player to join your room..."
+    : !active
     ? game.opponentLeft
       ? "Opponent left. Waiting for a new player..."
       : "Game over"
@@ -230,6 +236,10 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
               </Button>
             )}
           </div>
+        ) : waiting ? (
+          <Button variant="secondary" onClick={leaveRoomAndExit}>
+            Close room and back to lobby
+          </Button>
         ) : (
           dismissedResult && (
             <div className="grid grid-cols-2 gap-2">
@@ -259,7 +269,7 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
         )}
       </aside>
 
-      {!active && !dismissedResult && (
+      {finished && !dismissedResult && (
         <ResultPanel
           game={game}
           busy={busy}
