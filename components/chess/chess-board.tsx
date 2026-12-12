@@ -38,7 +38,7 @@ function PawnIcon({ color }: { color: Color }) {
     <svg
       aria-hidden="true"
       viewBox="0 0 45 45"
-      className="relative z-10 size-[10.4cqw] select-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+      className="relative z-10 size-[7.28cqw] select-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
     >
       <g fill={stroke} stroke={stroke} strokeWidth="3.4" strokeLinejoin="round">
         {shapes}
