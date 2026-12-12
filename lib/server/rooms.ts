@@ -159,6 +159,8 @@ export async function leaveRoomTx(db: Queryable, playerId: string, now: number) 
       await db.query("DELETE FROM chess_rooms WHERE id = $1", [room.id])
       if (g && g.status === "waiting") await db.query("DELETE FROM chess_games WHERE id = $1", [g.id])
     } else {
+      // A room starts a fresh conversation whenever either occupant leaves.
+      await db.query("DELETE FROM chess_room_messages WHERE room_id = $1", [room.id])
       await db.query(`UPDATE chess_rooms SET p${slot}_id = NULL, p${slot}_name = NULL, p${slot}_seen = 0 WHERE id = $1`, [
         room.id,
       ])
