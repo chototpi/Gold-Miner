@@ -13,6 +13,7 @@ import { requirePlayer } from "@/lib/server/auth"
 import { withTx } from "@/lib/server/db"
 import { finishGame, lockGame, saveGame, seatOf, settleClock, toView, touchSeat } from "@/lib/server/games"
 import { HttpError, json, readBody, route } from "@/lib/server/http"
+import { roomFlags } from "@/lib/server/rooms"
 
 const PROMOTIONS = ["q", "r", "b", "n"]
 const isSquare = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 64
@@ -33,7 +34,7 @@ export const POST = route(async (req, ctx: { params: Promise<{ id: string }> }) 
     if (await settleClock(db, g, now)) {
       touchSeat(g, seat, now)
       await saveGame(db, g)
-      return toView(g, seat, now)
+      return toView(g, seat, now, await roomFlags(db, g, seat, player.id))
     }
     if (g.status !== "active") throw new HttpError(409, "GAME_NOT_ACTIVE")
 
@@ -61,7 +62,7 @@ export const POST = route(async (req, ctx: { params: Promise<{ id: string }> }) 
     const outcome = evaluate(next, g.reps)
     if (outcome) await finishGame(db, g, outcome, now)
     await saveGame(db, g)
-    return toView(g, seat, now)
+    return toView(g, seat, now, await roomFlags(db, g, seat, player.id))
   })
   return json(view)
 })

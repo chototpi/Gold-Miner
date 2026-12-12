@@ -30,6 +30,7 @@ export type EndReason =
   | "resign"
   | "timeout"
   | "agreement"
+  | "left"
 
 export interface Outcome {
   result: GameResult

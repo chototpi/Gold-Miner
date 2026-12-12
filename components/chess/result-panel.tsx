@@ -33,19 +33,24 @@ export function ResultPanel({ game, busy, onRematch, onDeclineRematch, onLeave, 
           <p className="mt-1 text-muted-foreground">{game.reason ? REASON_TEXT[game.reason] : ""}</p>
         </div>
 
-        {theyWantRematch && (
-          <p className="rounded-md bg-secondary px-3 py-2 text-sm">Opponent wants a rematch</p>
+        {game.opponentLeft ? (
+          <p className="rounded-md bg-secondary px-3 py-2 text-sm">
+            Your opponent left the room. The room is open again, so a new player can join you.
+          </p>
+        ) : (
+          theyWantRematch && <p className="rounded-md bg-secondary px-3 py-2 text-sm">Opponent wants a rematch</p>
         )}
 
         <div className="flex flex-col gap-2">
-          {iWantRematch ? (
-            <Button disabled>Waiting for opponent to accept...</Button>
-          ) : (
-            <Button onClick={onRematch} disabled={busy}>
-              {theyWantRematch ? "Accept rematch" : "Rematch"}
-            </Button>
-          )}
-          {theyWantRematch && (
+          {!game.opponentLeft &&
+            (iWantRematch ? (
+              <Button disabled>Waiting for opponent to accept...</Button>
+            ) : (
+              <Button onClick={onRematch} disabled={busy}>
+                {theyWantRematch ? "Accept rematch" : "Rematch"}
+              </Button>
+            ))}
+          {!game.opponentLeft && theyWantRematch && (
             <Button variant="secondary" onClick={onDeclineRematch} disabled={busy}>
               Decline
             </Button>
@@ -54,7 +59,7 @@ export function ResultPanel({ game, busy, onRematch, onDeclineRematch, onLeave, 
             Review board
           </Button>
           <Button variant="ghost" onClick={onLeave}>
-            Back to lobby
+            {game.inRoom ? "Leave room" : "Back to lobby"}
           </Button>
         </div>
       </div>

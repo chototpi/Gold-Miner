@@ -12,6 +12,7 @@ import {
   touchSeat,
 } from "@/lib/server/games"
 import { HttpError, json, readBody, route } from "@/lib/server/http"
+import { roomFlags } from "@/lib/server/rooms"
 
 export const POST = route(async (req, ctx: { params: Promise<{ id: string }> }) => {
   const player = await requirePlayer(req)
@@ -28,7 +29,7 @@ export const POST = route(async (req, ctx: { params: Promise<{ id: string }> }) 
 
     if (await settleClock(db, g, now)) {
       await saveGame(db, g)
-      return toView(g, seat, now)
+      return toView(g, seat, now, await roomFlags(db, g, seat, player.id))
     }
 
     const requireActive = () => {
@@ -71,6 +72,8 @@ export const POST = route(async (req, ctx: { params: Promise<{ id: string }> }) 
             now,
           })
           g.rematchGameId = next.id
+          // the open room (if any) continues with the rematch game
+          await db.query("UPDATE chess_rooms SET game_id = $2 WHERE game_id = $1", [g.id, next.id])
           g.rematchOfferBy = null
         } else {
           g.rematchOfferBy = seat
@@ -85,7 +88,7 @@ export const POST = route(async (req, ctx: { params: Promise<{ id: string }> }) 
     }
 
     await saveGame(db, g)
-    return toView(g, seat, now)
+    return toView(g, seat, now, await roomFlags(db, g, seat, player.id))
   })
   return json(view)
 })

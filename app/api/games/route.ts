@@ -2,6 +2,7 @@ import type { Player } from "@/lib/server/auth"
 import { requirePlayer } from "@/lib/server/auth"
 import { withTx } from "@/lib/server/db"
 import {
+  assertNoActiveGame,
   deleteWaitingGames,
   generateCode,
   insertGame,
@@ -11,32 +12,11 @@ import {
   purgeStaleWaitingGames,
   saveGame,
   seatOf,
-  touchSeat,
-  type GameRow,
+  seatPlayer,
 } from "@/lib/server/games"
+import { leaveRoomTx } from "@/lib/server/rooms"
 import { HttpError, json, readBody, route } from "@/lib/server/http"
 import type { Queryable } from "@/lib/server/types"
-
-async function assertNoActiveGame(db: Queryable, playerId: string) {
-  const { rows } = await db.query(
-    `SELECT id FROM chess_games WHERE status = 'active' AND (white_id = $1 OR black_id = $1) LIMIT 1`,
-    [playerId],
-  )
-  if (rows[0]) throw new HttpError(409, "ALREADY_IN_GAME", { gameId: String(rows[0].id) })
-}
-
-function seatPlayer(g: GameRow, player: Player, now: number) {
-  if (!g.whiteId) {
-    g.whiteId = player.id
-    g.whiteName = player.name
-  } else {
-    g.blackId = player.id
-    g.blackName = player.name
-  }
-  g.status = "active"
-  g.turnStartedAt = now
-  touchSeat(g, seatOf(g, player.id), now)
-}
 
 async function createWaitingGame(
   db: Queryable,
@@ -80,6 +60,7 @@ export const POST = route(async (req) => {
     const game = await withTx(async (db) => {
       await purgeStaleWaitingGames(db, now)
       await assertNoActiveGame(db, player.id)
+      await leaveRoomTx(db, player.id, now)
       await deleteWaitingGames(db, player.id)
       return createWaitingGame(db, player, "private", minutes, now)
     })
@@ -96,6 +77,7 @@ export const POST = route(async (req) => {
       if (g.whiteId === player.id || g.blackId === player.id) return g.id
       if (g.status !== "waiting" || (g.whiteId && g.blackId)) throw new HttpError(409, "ROOM_FULL")
       await assertNoActiveGame(db, player.id)
+      await leaveRoomTx(db, player.id, now)
       await deleteWaitingGames(db, player.id)
       seatPlayer(g, player, now)
       await saveGame(db, g)
@@ -109,6 +91,7 @@ export const POST = route(async (req) => {
     const gameId = await withTx(async (db) => {
       await purgeStaleWaitingGames(db, now)
       await assertNoActiveGame(db, player.id)
+      await leaveRoomTx(db, player.id, now)
       const { rows: mine } = await db.query(
         `SELECT id FROM chess_games WHERE status = 'waiting' AND mode = 'random' AND time_ms = $2
            AND (white_id = $1 OR black_id = $1) LIMIT 1`,
@@ -140,7 +123,10 @@ export const POST = route(async (req) => {
     await withTx(async (db) => {
       const g = await lockGame(db, gameId)
       seatOf(g, player.id)
-      if (g.status === "waiting") await db.query("DELETE FROM chess_games WHERE id = $1", [g.id])
+      if (g.status === "waiting") {
+        await db.query("DELETE FROM chess_games WHERE id = $1", [g.id])
+        await leaveRoomTx(db, player.id, Date.now())
+      }
     })
     return json({ ok: true })
   }

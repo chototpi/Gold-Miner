@@ -23,6 +23,7 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmResign, setConfirmResign] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
   const [dismissedResult, setDismissedResult] = useState(false)
   const flagChecked = useRef(false)
 
@@ -54,6 +55,18 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
     const id = setTimeout(() => setConfirmResign(false), 3000)
     return () => clearTimeout(id)
   }, [confirmResign])
+
+  useEffect(() => {
+    if (!confirmLeave) return
+    const id = setTimeout(() => setConfirmLeave(false), 3000)
+    return () => clearTimeout(id)
+  }, [confirmLeave])
+
+  // Leaving an open room tells the server (forfeits a running game, frees the seat, deletes an empty room).
+  async function leaveRoomAndExit() {
+    if (game?.inRoom) await api("/api/rooms", { action: "leave" }).catch(() => {})
+    onLeave()
+  }
 
   async function send<T extends GameView>(path: string, body: Record<string, unknown>) {
     if (busy) return
@@ -100,7 +113,9 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
   const iOfferedDraw = active && game.drawOfferBy === seat
 
   const statusText = !active
-    ? "Game over"
+    ? game.opponentLeft
+      ? "Opponent left. Waiting for a new player..."
+      : "Game over"
     : game.inCheck
       ? myTurn
         ? "You're in check!"
@@ -201,13 +216,26 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
             >
               {confirmResign ? "Confirm resignation" : "Resign"}
             </Button>
+            {game.inRoom && (
+              <Button
+                className="col-span-2"
+                variant={confirmLeave ? "destructive" : "ghost"}
+                disabled={busy}
+                onClick={() => {
+                  if (confirmLeave) void leaveRoomAndExit()
+                  else setConfirmLeave(true)
+                }}
+              >
+                {confirmLeave ? "Confirm leave (you forfeit the game)" : "Leave room"}
+              </Button>
+            )}
           </div>
         ) : (
           dismissedResult && (
             <div className="grid grid-cols-2 gap-2">
               <Button onClick={() => setDismissedResult(false)}>View result</Button>
-              <Button variant="secondary" onClick={onLeave}>
-                Back to lobby
+              <Button variant="secondary" onClick={leaveRoomAndExit}>
+                {game.inRoom ? "Leave room" : "Back to lobby"}
               </Button>
             </div>
           )
@@ -237,7 +265,7 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
           busy={busy}
           onRematch={() => doAction("rematch")}
           onDeclineRematch={() => doAction("decline-rematch")}
-          onLeave={onLeave}
+          onLeave={leaveRoomAndExit}
           onClose={() => setDismissedResult(true)}
         />
       )}

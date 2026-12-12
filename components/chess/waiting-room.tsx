@@ -13,10 +13,12 @@ interface WaitingRoomProps {
 export function WaitingRoom({ game, offline, onCancel }: WaitingRoomProps) {
   const [copied, setCopied] = useState(false)
   const isRandom = game.mode === "random"
+  const isRoom = game.mode === "room"
   const minutes = Math.round(game.timeMs / 60_000)
 
   async function cancel() {
-    await api("/api/games", { action: "cancel", gameId: game.id }).catch(() => {})
+    if (isRoom || game.inRoom) await api("/api/rooms", { action: "leave" }).catch(() => {})
+    else await api("/api/games", { action: "cancel", gameId: game.id }).catch(() => {})
     onCancel()
   }
 
@@ -46,9 +48,14 @@ export function WaitingRoom({ game, offline, onCancel }: WaitingRoomProps) {
           {isRandom ? "Looking for an opponent..." : "Waiting for opponent to join"}
         </h1>
         <p className="text-muted-foreground">Time per side: {minutes} min</p>
+        {isRoom && (
+          <p className="max-w-xs text-sm text-muted-foreground">
+            Your room is listed in the lobby. The game starts as soon as another player joins.
+          </p>
+        )}
       </div>
 
-      {!isRandom && game.code && (
+      {!isRandom && !isRoom && game.code && (
         <div className="flex w-full flex-col gap-3 rounded-lg border border-primary/60 bg-card p-5">
           <p className="text-sm text-muted-foreground">Send this room code to a friend</p>
           <p className="font-display text-5xl font-bold tracking-[0.25em] text-primary" aria-label={`Room code ${game.code.split("").join(" ")}`}>
@@ -70,7 +77,7 @@ export function WaitingRoom({ game, offline, onCancel }: WaitingRoomProps) {
       )}
 
       <Button variant="ghost" onClick={cancel}>
-        Cancel and back to lobby
+        {isRoom ? "Close room and back to lobby" : "Cancel and back to lobby"}
       </Button>
     </main>
   )

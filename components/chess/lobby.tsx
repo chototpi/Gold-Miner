@@ -3,7 +3,8 @@
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { HistoryPanel } from "@/components/chess/history-panel"
-import { ApiError, TIME_OPTIONS, api, errorText, type PlayerInfo } from "@/lib/chess/api"
+import { ApiError, TIME_OPTIONS, api, errorText, type OpenRoom, type PlayerInfo } from "@/lib/chess/api"
+import { useOpenRooms } from "@/hooks/use-open-rooms"
 import { cn } from "@/lib/utils"
 
 interface LobbyProps {
@@ -18,12 +19,12 @@ export function Lobby({ player, onEnterGame }: LobbyProps) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function start(body: Record<string, unknown>) {
+  async function start(body: Record<string, unknown>, path = "/api/games") {
     if (busy) return
     setBusy(true)
     setError(null)
     try {
-      const { gameId } = await api<{ gameId: string }>("/api/games", body)
+      const { gameId } = await api<{ gameId: string }>(path, body)
       onEnterGame(gameId)
     } catch (e) {
       if (e instanceof ApiError && e.code === "ALREADY_IN_GAME" && typeof e.data.gameId === "string") {
@@ -106,13 +107,18 @@ export function Lobby({ player, onEnterGame }: LobbyProps) {
           </fieldset>
 
           <div className="flex flex-col gap-2">
-            <Button size="lg" disabled={busy} onClick={() => start({ action: "random", timeMinutes: minutes })}>
+            <Button size="lg" disabled={busy} onClick={() => start({ action: "create", timeMinutes: minutes }, "/api/rooms")}>
+              Create open room
+            </Button>
+            <Button size="lg" variant="secondary" disabled={busy} onClick={() => start({ action: "random", timeMinutes: minutes })}>
               Find random opponent
             </Button>
             <Button size="lg" variant="secondary" disabled={busy} onClick={() => start({ action: "create", timeMinutes: minutes })}>
-              Create room to invite a friend
+              Create private room (with code)
             </Button>
           </div>
+
+          <OpenRooms busy={busy} onJoin={(roomId) => start({ action: "join", roomId }, "/api/rooms")} />
 
           <form
             className="flex flex-col gap-2 rounded-lg border border-border bg-card/70 p-3"
@@ -159,5 +165,38 @@ function Stat({ label, value }: { label: string; value: number }) {
       <p className="font-display text-2xl font-bold tabular-nums leading-none text-primary">{value}</p>
       <p className="text-xs text-muted-foreground">{label}</p>
     </div>
+  )
+}
+
+function OpenRooms({ busy, onJoin }: { busy: boolean; onJoin: (roomId: string) => void }) {
+  const { data, error } = useOpenRooms()
+  const rooms: OpenRoom[] = data?.rooms ?? []
+
+  return (
+    <section className="flex flex-col gap-2" aria-label="Open rooms">
+      <h2 className="text-sm font-semibold text-muted-foreground">Open rooms</h2>
+      {rooms.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-sm text-muted-foreground">
+          {error && !data ? "Couldn't load rooms. Retrying..." : "No open rooms right now. Create one and wait for a player!"}
+        </p>
+      ) : (
+        <ul className="flex flex-col gap-2">
+          {rooms.map((room) => (
+            <li
+              key={room.id}
+              className="flex items-center gap-3 rounded-lg border border-border bg-card/70 px-3 py-2.5"
+            >
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{room.hostName}</p>
+                <p className="text-xs text-muted-foreground">{Math.round(room.timeMs / 60_000)} min per side</p>
+              </div>
+              <Button size="sm" disabled={busy} onClick={() => onJoin(room.id)}>
+                Join
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }

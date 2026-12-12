@@ -13,7 +13,8 @@ export function getPool(): Pool {
 // Schema overview
 // chess_players  one row per player (Pi account or guest) with win/loss/draw totals
 // chess_sessions hashed bearer tokens, many per player so several devices can sign in
-// chess_games    one row per room/match: seats, FEN, SAN move list, repetition counts,
+// chess_rooms    open (public) rooms: up to two occupants + a pointer to the room's current game
+// chess_games    one row per match: seats, FEN, SAN move list, repetition counts,
 //                both clocks, draw/rematch offers, result and last-seen heartbeats
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS chess_players (
@@ -60,6 +61,21 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS chess_games_white_idx ON chess_games (white_id, status)`,
   `CREATE INDEX IF NOT EXISTS chess_games_black_idx ON chess_games (black_id, status)`,
   `CREATE INDEX IF NOT EXISTS chess_games_queue_idx ON chess_games (status, mode, time_ms)`,
+  `CREATE TABLE IF NOT EXISTS chess_rooms (
+    id text PRIMARY KEY,
+    time_ms bigint NOT NULL,
+    game_id text NOT NULL,
+    p1_id text,
+    p1_name text,
+    p1_seen bigint NOT NULL DEFAULT 0,
+    p2_id text,
+    p2_name text,
+    p2_seen bigint NOT NULL DEFAULT 0,
+    created_at bigint NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS chess_rooms_game_idx ON chess_rooms (game_id)`,
+  `CREATE INDEX IF NOT EXISTS chess_rooms_p1_idx ON chess_rooms (p1_id)`,
+  `CREATE INDEX IF NOT EXISTS chess_rooms_p2_idx ON chess_rooms (p2_id)`,
 ]
 
 export function ensureSchema(): Promise<void> {

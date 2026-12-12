@@ -18,6 +18,13 @@ export interface SessionInfo {
   activeGameId: string | null
 }
 
+export interface OpenRoom {
+  id: string
+  hostName: string
+  timeMs: number
+  createdAt: number
+}
+
 export interface HistoryEntry {
   id: string
   seat: "w" | "b"
@@ -61,7 +68,7 @@ export async function api<T>(path: string, body?: Record<string, unknown>): Prom
 
 const ERROR_TEXT: Record<string, string> = {
   UNAUTHORIZED: "Your session expired, reconnecting.",
-  ROOM_NOT_FOUND: "No room found with this code.",
+  ROOM_NOT_FOUND: "Room not found or no longer available.",
   ROOM_FULL: "This room is already full.",
   INVALID_CODE: "Invalid room code.",
   ALREADY_IN_GAME: "You already have a game in progress.",
@@ -86,6 +93,7 @@ export const REASON_TEXT: Record<string, string> = {
   resign: "Resignation",
   timeout: "Timeout",
   agreement: "Draw by agreement",
+  left: "Player left the room",
 }
 
 export const TIME_OPTIONS = [3, 5, 10, 15, 30]

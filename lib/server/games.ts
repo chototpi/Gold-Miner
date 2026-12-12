@@ -27,7 +27,7 @@ export interface StoredMove {
 export interface GameRow {
   id: string
   code: string | null
-  mode: "private" | "random" | "rematch"
+  mode: "private" | "random" | "rematch" | "room"
   status: "waiting" | "active" | "finished"
   whiteId: string | null
   blackId: string | null
@@ -216,7 +216,19 @@ export function touchSeat(g: GameRow, seat: Color, now: number) {
   else g.blackSeen = now
 }
 
-export function toView(g: GameRow, seat: Color, now: number) {
+export interface RoomFlags {
+  /** the player currently occupies the open room this game belongs to */
+  inRoom: boolean
+  /** game of an open room whose other occupant has left */
+  opponentLeft: boolean
+}
+
+export function toView(
+  g: GameRow,
+  seat: Color,
+  now: number,
+  room: RoomFlags = { inRoom: false, opponentLeft: false },
+) {
   const opponentSeen = seat === "w" ? g.blackSeen : g.whiteSeen
   const opponentSeated = seat === "w" ? g.blackId : g.whiteId
   const position = fromFen(g.fen)
@@ -245,6 +257,8 @@ export function toView(g: GameRow, seat: Color, now: number) {
     rematchGameId: g.rematchGameId,
     opponentOnline: Boolean(opponentSeated) && now - opponentSeen < ONLINE_WINDOW_MS,
     inCheck: g.status === "active" && isInCheck(position),
+    inRoom: room.inRoom,
+    opponentLeft: room.opponentLeft,
   }
 }
 
@@ -254,7 +268,13 @@ export async function findResumableGameId(db: Queryable, playerId: string, now: 
   const { rows } = await db.query(
     `SELECT id FROM chess_games
      WHERE (white_id = $1 OR black_id = $1)
-       AND (status = 'active' OR (status = 'waiting' AND GREATEST(white_seen, black_seen) > $2))
+       AND (
+         status = 'active'
+         OR (status = 'waiting' AND GREATEST(white_seen, black_seen) > $2)
+         OR (status = 'finished' AND EXISTS (
+           SELECT 1 FROM chess_rooms r WHERE r.game_id = chess_games.id AND (r.p1_id = $1 OR r.p2_id = $1)
+         ))
+       )
      ORDER BY created_at DESC LIMIT 1`,
     [playerId, now - 60_000],
   )
@@ -272,4 +292,26 @@ export async function purgeStaleWaitingGames(db: Queryable, now: number) {
   await db.query(`DELETE FROM chess_games WHERE status = 'waiting' AND GREATEST(white_seen, black_seen) < $1`, [
     now - 10 * 60_000,
   ])
+}
+
+export async function assertNoActiveGame(db: Queryable, playerId: string) {
+  const { rows } = await db.query(
+    `SELECT id FROM chess_games WHERE status = 'active' AND (white_id = $1 OR black_id = $1) LIMIT 1`,
+    [playerId],
+  )
+  if (rows[0]) throw new HttpError(409, "ALREADY_IN_GAME", { gameId: String(rows[0].id) })
+}
+
+/** Seats the player in the free seat of a waiting game and starts it. */
+export function seatPlayer(g: GameRow, player: { id: string; name: string }, now: number) {
+  if (!g.whiteId) {
+    g.whiteId = player.id
+    g.whiteName = player.name
+  } else {
+    g.blackId = player.id
+    g.blackName = player.name
+  }
+  g.status = "active"
+  g.turnStartedAt = now
+  touchSeat(g, seatOf(g, player.id), now)
 }
