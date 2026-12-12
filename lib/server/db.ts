@@ -76,6 +76,15 @@ const SCHEMA = [
   `CREATE INDEX IF NOT EXISTS chess_rooms_game_idx ON chess_rooms (game_id)`,
   `CREATE INDEX IF NOT EXISTS chess_rooms_p1_idx ON chess_rooms (p1_id)`,
   `CREATE INDEX IF NOT EXISTS chess_rooms_p2_idx ON chess_rooms (p2_id)`,
+  `CREATE TABLE IF NOT EXISTS chess_room_messages (
+    id bigserial PRIMARY KEY,
+    room_id text NOT NULL REFERENCES chess_rooms(id) ON DELETE CASCADE,
+    player_id text NOT NULL,
+    player_name text NOT NULL,
+    message text NOT NULL CHECK (char_length(message) <= 500),
+    created_at bigint NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS chess_room_messages_room_idx ON chess_room_messages (room_id, id)`,
 ]
 
 export function ensureSchema(): Promise<void> {
