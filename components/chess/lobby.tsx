@@ -19,6 +19,7 @@ export function Lobby({ player, onEnterGame, onPlayComputer }: LobbyProps) {
   const [tab, setTab] = useState<"play" | "history">("play")
   const [minutes, setMinutes] = useState(10)
   const [code, setCode] = useState("")
+  const [mode, setMode] = useState<"pvp" | "computer" | null>(null)
   const [level, setLevel] = useState<Level>("medium")
   const [colorChoice, setColorChoice] = useState<Color | "random">("random")
   const [busy, setBusy] = useState(false)
@@ -87,8 +88,41 @@ export function Lobby({ player, onEnterGame, onPlayComputer }: LobbyProps) {
 
       {tab === "history" ? (
         <HistoryPanel />
+      ) : mode === null ? (
+        <div className="flex flex-col gap-3" role="group" aria-label="Choose game mode">
+          <button
+            type="button"
+            onClick={() => setMode("pvp")}
+            className="flex flex-col items-start gap-1 rounded-lg border border-border bg-card/70 p-4 text-left transition-colors hover:border-primary focus-visible:border-primary"
+          >
+            <span className="font-display text-2xl font-bold text-primary">Pioneer vs Pioneer</span>
+            <span className="text-sm text-muted-foreground">
+              Play online against another player: open rooms, a random opponent or a private room code.
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("computer")}
+            className="flex flex-col items-start gap-1 rounded-lg border border-border bg-card/70 p-4 text-left transition-colors hover:border-primary focus-visible:border-primary"
+          >
+            <span className="font-display text-2xl font-bold text-primary">Pioneer vs Computer</span>
+            <span className="text-sm text-muted-foreground">
+              Practice offline against the computer. Choose a difficulty and your color.
+            </span>
+          </button>
+        </div>
       ) : (
         <div className="flex flex-col gap-5">
+          <div className="flex items-center gap-3">
+            <Button size="sm" variant="secondary" onClick={() => setMode(null)}>
+              Back
+            </Button>
+            <h2 className="font-display text-xl font-bold text-primary">
+              {mode === "pvp" ? "Pioneer vs Pioneer" : "Pioneer vs Computer"}
+            </h2>
+          </div>
+          {mode === "pvp" ? (
+            <>
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 text-sm font-semibold text-muted-foreground">Time per side</legend>
             <div className="grid grid-cols-5 gap-2">
@@ -123,8 +157,39 @@ export function Lobby({ player, onEnterGame, onPlayComputer }: LobbyProps) {
             </Button>
           </div>
 
+          <OpenRooms busy={busy} onJoin={(roomId) => start({ action: "join", roomId }, "/api/rooms")} />
+
+          <form
+            className="flex flex-col gap-2 rounded-lg border border-border bg-card/70 p-3"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (code.length >= 4) void start({ action: "join", code })
+            }}
+          >
+            <label htmlFor="room-code" className="text-sm font-semibold text-muted-foreground">
+              Have a room code?
+            </label>
+            <div className="flex gap-2">
+              <input
+                id="room-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8))}
+                placeholder="e.g. K7M2QX"
+                autoCapitalize="characters"
+                autoComplete="off"
+                spellCheck={false}
+                inputMode="text"
+                className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-center font-display text-xl font-bold tracking-widest text-foreground placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
+              />
+              <Button type="submit" disabled={busy || code.length < 4}>
+                Join room
+              </Button>
+            </div>
+          </form>
+            </>
+          ) : (
+            <>
           <section className="flex flex-col gap-3 rounded-lg border border-border bg-card/70 p-3" aria-label="Play vs computer">
-            <h2 className="text-sm font-semibold text-muted-foreground">Play vs computer</h2>
             <div className="grid grid-cols-3 gap-2" role="group" aria-label="Difficulty">
               {LEVELS.map((l) => (
                 <button
@@ -176,36 +241,8 @@ export function Lobby({ player, onEnterGame, onPlayComputer }: LobbyProps) {
               Start game vs computer
             </Button>
           </section>
-
-          <OpenRooms busy={busy} onJoin={(roomId) => start({ action: "join", roomId }, "/api/rooms")} />
-
-          <form
-            className="flex flex-col gap-2 rounded-lg border border-border bg-card/70 p-3"
-            onSubmit={(event) => {
-              event.preventDefault()
-              if (code.length >= 4) void start({ action: "join", code })
-            }}
-          >
-            <label htmlFor="room-code" className="text-sm font-semibold text-muted-foreground">
-              Have a room code?
-            </label>
-            <div className="flex gap-2">
-              <input
-                id="room-code"
-                value={code}
-                onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8))}
-                placeholder="e.g. K7M2QX"
-                autoCapitalize="characters"
-                autoComplete="off"
-                spellCheck={false}
-                inputMode="text"
-                className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-center font-display text-xl font-bold tracking-widest text-foreground placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
-              />
-              <Button type="submit" disabled={busy || code.length < 4}>
-                Join room
-              </Button>
-            </div>
-          </form>
+            </>
+          )}
 
           {error && (
             <p role="alert" className="rounded-md bg-destructive/20 px-3 py-2 text-center text-sm">
