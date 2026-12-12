@@ -31,6 +31,7 @@ export const GET = route(async (req, ctx: ChatContext) => {
     messages: rows.reverse().map((row) => ({
       id: String(row.id),
       playerId: String(row.player_id),
+      isMine: String(row.player_id) === player.id,
       playerName: String(row.player_name),
       message: String(row.message),
       createdAt: Number(row.created_at),
