@@ -11,7 +11,8 @@ const fetchGame = async (path: string): Promise<ClientGame> => {
 
 export function useChessGame(gameId: string) {
   const swr = useSWR(`/api/games/${gameId}`, fetchGame, {
-    refreshInterval: 1000,
+    refreshInterval: 500,
+    dedupingInterval: 250,
     refreshWhenHidden: false,
     revalidateOnFocus: true,
     revalidateOnReconnect: true,
