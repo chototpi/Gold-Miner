@@ -6,6 +6,7 @@ import { ChessBoard } from "@/components/chess/chess-board"
 import { PlayerBar } from "@/components/chess/player-bar"
 import { WaitingRoom } from "@/components/chess/waiting-room"
 import { ResultPanel } from "@/components/chess/result-panel"
+import { RoomChat } from "@/components/chess/room-chat"
 import { useChessGame, useGameClock } from "@/hooks/use-chess-game"
 import { api, errorText, type GameView } from "@/lib/chess/api"
 import type { Promotion } from "@/lib/chess/engine"
@@ -184,6 +185,8 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
         >
           {statusText}
         </p>
+
+        {game.mode === "room" && game.inRoom && <RoomChat gameId={gameId} />}
 
         {theyOfferedDraw && (
           <div className="flex items-center justify-between gap-2 rounded-md border border-primary bg-card px-3 py-2">
