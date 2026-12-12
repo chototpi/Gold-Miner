@@ -13,7 +13,7 @@ import {
 import { cn } from "@/lib/utils"
 
 const GLYPH: Record<Color, Record<string, string>> = {
-  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♟" },
   b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" },
 }
 const PROMOTION_CHOICES: Promotion[] = ["q", "r", "b", "n"]
