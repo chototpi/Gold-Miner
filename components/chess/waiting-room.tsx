@@ -33,7 +33,7 @@ export function WaitingRoom({ game, offline, onCancel }: WaitingRoomProps) {
 
   async function share() {
     if (!game.code) return
-    const text = `Vào chơi cờ vua với mình trên Chess Master Online! Mã phòng: ${game.code}`
+    const text = `Play chess with me on Chess Master Online! Room code: ${game.code}`
     if (navigator.share) await navigator.share({ text }).catch(() => {})
     else await copy()
   }
@@ -43,34 +43,34 @@ export function WaitingRoom({ game, offline, onCancel }: WaitingRoomProps) {
       <div className="flex flex-col items-center gap-2">
         <span className="size-10 animate-spin rounded-full border-4 border-secondary border-t-primary" aria-hidden="true" />
         <h1 className="font-display text-3xl font-bold">
-          {isRandom ? "Đang tìm đối thủ..." : "Đang chờ đối thủ vào phòng"}
+          {isRandom ? "Looking for an opponent..." : "Waiting for opponent to join"}
         </h1>
-        <p className="text-muted-foreground">Thời gian mỗi bên: {minutes} phút</p>
+        <p className="text-muted-foreground">Time per side: {minutes} min</p>
       </div>
 
       {!isRandom && game.code && (
         <div className="flex w-full flex-col gap-3 rounded-lg border border-primary/60 bg-card p-5">
-          <p className="text-sm text-muted-foreground">Gửi mã phòng này cho bạn bè</p>
-          <p className="font-display text-5xl font-bold tracking-[0.25em] text-primary" aria-label={`Mã phòng ${game.code.split("").join(" ")}`}>
+          <p className="text-sm text-muted-foreground">Send this room code to a friend</p>
+          <p className="font-display text-5xl font-bold tracking-[0.25em] text-primary" aria-label={`Room code ${game.code.split("").join(" ")}`}>
             {game.code}
           </p>
           <div className="grid grid-cols-2 gap-2">
             <Button variant="secondary" onClick={copy}>
-              {copied ? "Đã sao chép" : "Sao chép mã"}
+              {copied ? "Copied" : "Copy code"}
             </Button>
-            <Button onClick={share}>Chia sẻ</Button>
+            <Button onClick={share}>Share</Button>
           </div>
         </div>
       )}
 
       {offline && (
         <p role="status" className="text-sm text-destructive-foreground">
-          Mất kết nối, đang thử lại...
+          Disconnected, retrying...
         </p>
       )}
 
       <Button variant="ghost" onClick={cancel}>
-        Hủy và về sảnh
+        Cancel and back to lobby
       </Button>
     </main>
   )

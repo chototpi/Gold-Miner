@@ -60,32 +60,32 @@ export async function api<T>(path: string, body?: Record<string, unknown>): Prom
 }
 
 const ERROR_TEXT: Record<string, string> = {
-  UNAUTHORIZED: "Phiên đăng nhập đã hết hạn, đang kết nối lại.",
-  ROOM_NOT_FOUND: "Không tìm thấy phòng với mã này.",
-  ROOM_FULL: "Phòng này đã đủ người.",
-  INVALID_CODE: "Mã phòng không hợp lệ.",
-  ALREADY_IN_GAME: "Bạn đang có một ván cờ đang diễn ra.",
-  ILLEGAL_MOVE: "Nước đi không hợp lệ.",
-  NOT_YOUR_TURN: "Chưa đến lượt của bạn.",
-  GAME_NOT_ACTIVE: "Ván cờ đã kết thúc.",
-  NO_DRAW_OFFER: "Đối thủ chưa xin hòa.",
-  DB_NOT_CONFIGURED: "Máy chủ chưa kết nối cơ sở dữ liệu.",
-  PI_AUTH_FAILED: "Không xác thực được tài khoản Pi.",
-  PI_API_UNAVAILABLE: "Pi Network đang tạm thời không phản hồi. Vui lòng thử lại sau.",
+  UNAUTHORIZED: "Your session expired, reconnecting.",
+  ROOM_NOT_FOUND: "No room found with this code.",
+  ROOM_FULL: "This room is already full.",
+  INVALID_CODE: "Invalid room code.",
+  ALREADY_IN_GAME: "You already have a game in progress.",
+  ILLEGAL_MOVE: "Illegal move.",
+  NOT_YOUR_TURN: "It's not your turn.",
+  GAME_NOT_ACTIVE: "The game has ended.",
+  NO_DRAW_OFFER: "Your opponent hasn't offered a draw.",
+  DB_NOT_CONFIGURED: "The server isn't connected to a database.",
+  PI_AUTH_FAILED: "Couldn't authenticate your Pi account.",
+  PI_API_UNAVAILABLE: "Pi Network is temporarily unavailable. Please try again later.",
 }
 
 export const errorText = (error: unknown) =>
-  error instanceof ApiError ? (ERROR_TEXT[error.code] ?? "Đã có lỗi xảy ra, vui lòng thử lại.") : "Mất kết nối mạng."
+  error instanceof ApiError ? (ERROR_TEXT[error.code] ?? "Something went wrong, please try again.") : "Network connection lost."
 
 export const REASON_TEXT: Record<string, string> = {
-  checkmate: "Chiếu hết",
-  stalemate: "Hết nước đi hợp lệ",
-  insufficient: "Không đủ quân để chiếu hết",
-  fifty: "Luật 50 nước",
-  repetition: "Lặp lại thế cờ 3 lần",
-  resign: "Đầu hàng",
-  timeout: "Hết giờ",
-  agreement: "Hai bên đồng ý hòa",
+  checkmate: "Checkmate",
+  stalemate: "Stalemate",
+  insufficient: "Insufficient material",
+  fifty: "Fifty-move rule",
+  repetition: "Threefold repetition",
+  resign: "Resignation",
+  timeout: "Timeout",
+  agreement: "Draw by agreement",
 }
 
 export const TIME_OPTIONS = [3, 5, 10, 15, 30]

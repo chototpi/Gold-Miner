@@ -12,8 +12,8 @@ import {
 } from "@/lib/chess/engine"
 import { cn } from "@/lib/utils"
 
-// Dùng bộ quân đặc (solid) cho cả hai bên để hình dạng giống nhau,
-// chỉ khác màu: trắng = ngà + viền nâu đậm, đen = đen + viền vàng.
+// Use the solid glyph set for both sides so the shapes are identical,
+// differing only in color: white = ivory + dark brown outline, black = black + gold outline.
 const SOLID: Record<string, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
 const GLYPH: Record<Color, Record<string, string>> = {
   w: SOLID,
@@ -21,8 +21,8 @@ const GLYPH: Record<Color, Record<string, string>> = {
 }
 const PROMOTION_CHOICES: Promotion[] = ["q", "r", "b", "n"]
 
-// Quân tốt vẽ bằng SVG: ký tự ♟ bị nhiều thiết bị hiển thị thành emoji (luôn màu đen),
-// khiến tốt trắng và tốt đen giống hệt nhau.
+// Pawns are drawn as SVG: many devices render the ♟ character as an emoji (always black),
+// which made white and black pawns look identical.
 function PawnIcon({ color }: { color: Color }) {
   const fill = color === "w" ? "#fffcf0" : "#141418"
   const stroke = color === "w" ? "#1e1208" : "#f0c85a"
@@ -94,7 +94,7 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
 
   return (
     <div className="relative w-full rounded-md bg-board-frame p-2 shadow-[0_10px_30px_-8px_rgba(0,0,0,0.6)] sm:p-3">
-      <div className="@container grid aspect-square w-full grid-cols-8 [grid-template-rows:repeat(8,minmax(0,1fr))] overflow-hidden rounded-sm" role="grid" aria-label="Bàn cờ">
+      <div className="@container grid aspect-square w-full grid-cols-8 [grid-template-rows:repeat(8,minmax(0,1fr))] overflow-hidden rounded-sm" role="grid" aria-label="Chess board">
         {Array.from({ length: 64 }, (_, i) => {
           const square = flipped ? 63 - i : i
           const row = square >> 3
@@ -107,7 +107,7 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
           const showFile = (flipped ? row === 0 : row === 7)
           const showRank = (flipped ? col === 7 : col === 0)
           const label = piece
-            ? `${sqName(square)}, ${PIECE_NAMES[piece.toLowerCase()]} ${colorOf(piece) === "w" ? "trắng" : "đen"}`
+            ? `${sqName(square)}, ${colorOf(piece) === "w" ? "white" : "black"} ${PIECE_NAMES[piece.toLowerCase()]}`
             : sqName(square)
           return (
             <button
@@ -166,11 +166,11 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Chọn quân phong cấp"
+          aria-label="Choose promotion piece"
           className="absolute inset-0 z-30 flex items-center justify-center rounded-md bg-background/80 p-4"
         >
           <div className="flex flex-col items-center gap-3 rounded-lg border border-border bg-card p-4">
-            <p className="font-display text-xl text-foreground">Phong cấp thành</p>
+            <p className="font-display text-xl text-foreground">Promote to</p>
             <div className="flex gap-2">
               {PROMOTION_CHOICES.map((choice) => (
                 <button

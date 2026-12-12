@@ -21,7 +21,7 @@ export const GET = route(async (req) => {
       seat,
       outcome,
       reason: g.reason,
-      opponent: (seat === "w" ? g.blackName : g.whiteName) ?? "Đối thủ",
+      opponent: (seat === "w" ? g.blackName : g.whiteName) ?? "Opponent",
       timeMs: g.timeMs,
       finishedAt: g.finishedAt,
       moves: g.moves.map((m) => m.san),

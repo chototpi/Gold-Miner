@@ -380,10 +380,10 @@ export function evaluate(pos: Position, repetitions: Record<string, number>): Ou
 }
 
 export const PIECE_NAMES: Record<string, string> = {
-  p: "tốt",
-  n: "mã",
-  b: "tượng",
-  r: "xe",
-  q: "hậu",
-  k: "vua",
+  p: "pawn",
+  n: "knight",
+  b: "bishop",
+  r: "rook",
+  q: "queen",
+  k: "king",
 }

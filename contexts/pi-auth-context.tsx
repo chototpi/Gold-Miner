@@ -35,7 +35,7 @@ async function loadPiSDK(): Promise<void> {
     const existing = document.querySelector<HTMLScriptElement>('script[src="https://sdk.minepi.com/pi-sdk.js"]');
     const script = existing ?? document.createElement("script");
     const onLoad = () => resolve();
-    const onError = () => reject(new Error("Không tải được Pi SDK. Hãy mở ứng dụng bằng Pi Browser và thử lại."));
+    const onError = () => reject(new Error("Couldn't load the Pi SDK. Please open the app in Pi Browser and try again."));
     script.addEventListener("load", onLoad, { once: true });
     script.addEventListener("error", onError, { once: true });
     if (!existing) {
@@ -45,30 +45,30 @@ async function loadPiSDK(): Promise<void> {
     }
     if (window.Pi) resolve();
   });
-  if (!window.Pi) throw new Error("Pi SDK chưa sẵn sàng. Vui lòng tải lại ứng dụng.");
+  if (!window.Pi) throw new Error("Pi SDK isn't ready. Please reload the app.");
 }
 
 export function PiAuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authMessage, setAuthMessage] = useState("Đang khởi tạo Pi Network...");
+  const [authMessage, setAuthMessage] = useState("Initializing Pi Network...");
   const [hasError, setHasError] = useState(false);
 
   const initialize = async () => {
     setIsAuthenticated(false);
     setHasError(false);
     try {
-      setAuthMessage("Đang tải Pi SDK...");
+      setAuthMessage("Loading Pi SDK...");
       await loadPiSDK();
-      setAuthMessage("Đang kết nối Pi Network...");
+      setAuthMessage("Connecting to Pi Network...");
       await window.Pi!.init({ version: "2.0", sandbox: PI_NETWORK_CONFIG.SANDBOX });
 
-      setAuthMessage("Vui lòng xác nhận đăng nhập Pi...");
+      setAuthMessage("Please confirm your Pi sign-in...");
       const auth = await window.Pi!.authenticate(["username"], () => {
         // This chess app does not create Pi payments during sign-in.
       });
-      if (!auth?.accessToken) throw new Error("Pi SDK không trả về accessToken. Vui lòng đăng nhập lại.");
+      if (!auth?.accessToken) throw new Error("Pi SDK did not return an accessToken. Please sign in again.");
 
-      setAuthMessage("Đang xác minh tài khoản với máy chủ...");
+      setAuthMessage("Verifying your account with the server...");
       const response = await fetch("/api/session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -79,21 +79,21 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
       if (!response.ok) {
         const code = typeof data.error === "string" ? data.error : "PI_AUTH_FAILED";
         throw new Error(code === "PI_AUTH_FAILED"
-          ? "Không xác minh được tài khoản Pi. Vui lòng thử đăng nhập lại."
+          ? "Couldn't verify your Pi account. Please try signing in again."
           : code === "DB_NOT_CONFIGURED"
-            ? "Máy chủ chưa cấu hình cơ sở dữ liệu."
-            : "Máy chủ không thể hoàn tất đăng nhập. Vui lòng thử lại.");
+            ? "The server database isn't configured."
+            : "The server couldn't complete sign-in. Please try again.");
       }
       const session = data as SessionResponse;
-      if (!session.token || !session.player) throw new Error("Máy chủ trả về phiên đăng nhập không hợp lệ.");
+      if (!session.token || !session.player) throw new Error("The server returned an invalid session.");
       setAuthToken(session.token);
       setInitialSession(session);
       setIsAuthenticated(true);
-      setAuthMessage("Đăng nhập thành công.");
+      setAuthMessage("Signed in successfully.");
     } catch (error) {
       console.error("[PiAuth] Sign-in failed:", error);
       setHasError(true);
-      setAuthMessage(error instanceof Error ? error.message : "Đăng nhập thất bại. Vui lòng thử lại.");
+      setAuthMessage(error instanceof Error ? error.message : "Sign-in failed. Please try again.");
     }
   };
 

@@ -13,7 +13,7 @@ interface ResultPanelProps {
 export function ResultPanel({ game, busy, onRematch, onDeclineRematch, onLeave, onClose }: ResultPanelProps) {
   const draw = game.result === "1/2-1/2"
   const won = (game.result === "1-0") === (game.seat === "w")
-  const title = draw ? "Hòa cờ" : won ? "Bạn đã thắng!" : "Bạn đã thua"
+  const title = draw ? "Draw" : won ? "You won!" : "You lost"
   const opponentSeat = game.seat === "w" ? "b" : "w"
   const theyWantRematch = game.rematchOfferBy === opponentSeat
   const iWantRematch = game.rematchOfferBy === game.seat
@@ -34,27 +34,27 @@ export function ResultPanel({ game, busy, onRematch, onDeclineRematch, onLeave, 
         </div>
 
         {theyWantRematch && (
-          <p className="rounded-md bg-secondary px-3 py-2 text-sm">Đối thủ muốn chơi ván mới</p>
+          <p className="rounded-md bg-secondary px-3 py-2 text-sm">Opponent wants a rematch</p>
         )}
 
         <div className="flex flex-col gap-2">
           {iWantRematch ? (
-            <Button disabled>Đang chờ đối thủ đồng ý...</Button>
+            <Button disabled>Waiting for opponent to accept...</Button>
           ) : (
             <Button onClick={onRematch} disabled={busy}>
-              {theyWantRematch ? "Chấp nhận ván mới" : "Chơi ván mới"}
+              {theyWantRematch ? "Accept rematch" : "Rematch"}
             </Button>
           )}
           {theyWantRematch && (
             <Button variant="secondary" onClick={onDeclineRematch} disabled={busy}>
-              Từ chối
+              Decline
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>
-            Xem lại bàn cờ
+            Review board
           </Button>
           <Button variant="ghost" onClick={onLeave}>
-            Về sảnh
+            Back to lobby
           </Button>
         </div>
       </div>

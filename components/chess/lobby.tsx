@@ -45,22 +45,22 @@ export function Lobby({ player, onEnterGame }: LobbyProps) {
           {"♞\uFE0E"}
         </span>
         <h1 className="font-display text-4xl font-bold tracking-wide text-primary text-balance">Chess Master Online</h1>
-        <p className="text-sm text-muted-foreground">Cờ vua trực tuyến cho hai người chơi</p>
+        <p className="text-sm text-muted-foreground">Online chess for two players</p>
       </header>
 
-      <section className="grid grid-cols-4 items-center gap-2 rounded-lg border border-border bg-card/70 p-3 text-center" aria-label="Thành tích">
+      <section className="grid grid-cols-4 items-center gap-2 rounded-lg border border-border bg-card/70 p-3 text-center" aria-label="Stats">
         <div className="col-span-4 truncate text-left font-semibold">{player.name}</div>
-        <Stat label="Thắng" value={player.wins} />
-        <Stat label="Thua" value={player.losses} />
-        <Stat label="Hòa" value={player.draws} />
-        <Stat label="Tổng" value={total} />
+        <Stat label="Wins" value={player.wins} />
+        <Stat label="Losses" value={player.losses} />
+        <Stat label="Draws" value={player.draws} />
+        <Stat label="Total" value={total} />
       </section>
 
-      <div role="tablist" aria-label="Chức năng" className="grid grid-cols-2 rounded-md bg-secondary p-1">
+      <div role="tablist" aria-label="Menu" className="grid grid-cols-2 rounded-md bg-secondary p-1">
         {(
           [
-            ["play", "Chơi"],
-            ["history", "Lịch sử"],
+            ["play", "Play"],
+            ["history", "History"],
           ] as const
         ).map(([id, label]) => (
           <button
@@ -84,7 +84,7 @@ export function Lobby({ player, onEnterGame }: LobbyProps) {
       ) : (
         <div className="flex flex-col gap-5">
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-sm font-semibold text-muted-foreground">Thời gian mỗi bên</legend>
+            <legend className="mb-1 text-sm font-semibold text-muted-foreground">Time per side</legend>
             <div className="grid grid-cols-5 gap-2">
               {TIME_OPTIONS.map((m) => (
                 <button
@@ -107,10 +107,10 @@ export function Lobby({ player, onEnterGame }: LobbyProps) {
 
           <div className="flex flex-col gap-2">
             <Button size="lg" disabled={busy} onClick={() => start({ action: "random", timeMinutes: minutes })}>
-              Tìm đối thủ ngẫu nhiên
+              Find random opponent
             </Button>
             <Button size="lg" variant="secondary" disabled={busy} onClick={() => start({ action: "create", timeMinutes: minutes })}>
-              Tạo phòng mời bạn bè
+              Create room to invite a friend
             </Button>
           </div>
 
@@ -122,14 +122,14 @@ export function Lobby({ player, onEnterGame }: LobbyProps) {
             }}
           >
             <label htmlFor="room-code" className="text-sm font-semibold text-muted-foreground">
-              Đã có mã phòng?
+              Have a room code?
             </label>
             <div className="flex gap-2">
               <input
                 id="room-code"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8))}
-                placeholder="VD: K7M2QX"
+                placeholder="e.g. K7M2QX"
                 autoCapitalize="characters"
                 autoComplete="off"
                 spellCheck={false}
@@ -137,7 +137,7 @@ export function Lobby({ player, onEnterGame }: LobbyProps) {
                 className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-2 text-center font-display text-xl font-bold tracking-widest text-foreground placeholder:text-base placeholder:font-normal placeholder:tracking-normal placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring"
               />
               <Button type="submit" disabled={busy || code.length < 4}>
-                Vào phòng
+                Join room
               </Button>
             </div>
           </form>

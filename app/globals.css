@@ -92,8 +92,8 @@
   font-family: var(--font-chess-display), Georgia, serif;
 }
 
-/* Quân trắng: thân màu ngà sáng, viền nâu đậm. Quân đen: thân đen, viền vàng đồng.
-   Cả hai dùng cùng glyph đặc nên chỉ khác màu -> dễ phân biệt trên cả ô sáng lẫn ô tối. */
+/* White pieces: bright ivory body, dark brown outline. Black pieces: black body, gold outline.
+   Both use the same solid glyph so only the color differs -> easy to tell apart on light and dark squares. */
 .piece-light {
   color: #fffcf0;
   -webkit-text-fill-color: #fffcf0;

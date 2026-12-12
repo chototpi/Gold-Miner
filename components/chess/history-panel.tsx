@@ -5,9 +5,9 @@ import { api, REASON_TEXT, type HistoryEntry } from "@/lib/chess/api"
 import { cn } from "@/lib/utils"
 
 const OUTCOME = {
-  win: { label: "Thắng", className: "bg-online text-primary-foreground" },
-  loss: { label: "Thua", className: "bg-destructive text-destructive-foreground" },
-  draw: { label: "Hòa", className: "bg-secondary text-secondary-foreground" },
+  win: { label: "Win", className: "bg-online text-primary-foreground" },
+  loss: { label: "Loss", className: "bg-destructive text-destructive-foreground" },
+  draw: { label: "Draw", className: "bg-secondary text-secondary-foreground" },
 } as const
 
 export function HistoryPanel() {
@@ -15,10 +15,10 @@ export function HistoryPanel() {
     revalidateOnFocus: true,
   })
 
-  if (isLoading) return <p className="py-8 text-center text-muted-foreground">Đang tải lịch sử...</p>
-  if (error) return <p className="py-8 text-center text-muted-foreground">Không tải được lịch sử trận đấu.</p>
+  if (isLoading) return <p className="py-8 text-center text-muted-foreground">Loading history...</p>
+  if (error) return <p className="py-8 text-center text-muted-foreground">Couldn't load match history.</p>
   if (!data || data.games.length === 0) {
-    return <p className="py-8 text-center text-muted-foreground">Bạn chưa có trận đấu nào. Hãy chơi ván đầu tiên!</p>
+    return <p className="py-8 text-center text-muted-foreground">You haven't played any games yet. Play your first game!</p>
   }
 
   return (
@@ -34,17 +34,17 @@ export function HistoryPanel() {
               <p className="truncate font-semibold">
                 vs {game.opponent}
                 <span className="ml-2 text-sm font-normal text-muted-foreground">
-                  {game.seat === "w" ? "quân trắng" : "quân đen"}
+                  {game.seat === "w" ? "as white" : "as black"}
                 </span>
               </p>
               <p className="truncate text-sm text-muted-foreground">
-                {game.reason ? REASON_TEXT[game.reason] : ""} · {Math.ceil(game.moves.length / 2)} nước ·{" "}
-                {Math.round(game.timeMs / 60_000)} phút
+                {game.reason ? REASON_TEXT[game.reason] : ""} · {Math.ceil(game.moves.length / 2)} moves ·{" "}
+                {Math.round(game.timeMs / 60_000)} min
               </p>
             </div>
             {game.finishedAt && (
               <time className="shrink-0 text-xs text-muted-foreground" dateTime={new Date(game.finishedAt).toISOString()}>
-                {new Date(game.finishedAt).toLocaleDateString("vi-VN", { day: "2-digit", month: "2-digit" })}
+                {new Date(game.finishedAt).toLocaleDateString("en-US", { day: "2-digit", month: "2-digit" })}
               </time>
             )}
           </li>

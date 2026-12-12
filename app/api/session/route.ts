@@ -62,7 +62,7 @@ export const POST = route(async (req) => {
       const result = await withTx(async (db) => {
         const { rows } = await db.query(
           `INSERT INTO chess_players (id, name, created_at) VALUES ($1, $2, $3) RETURNING *`,
-          [randomUUID(), `Khách ${randomInt(1000, 10000)}`, now],
+          [randomUUID(), `Guest ${randomInt(1000, 10000)}`, now],
         )
         const mapped = mapPlayer(rows[0])
         return { mapped, token: await createSession(db, mapped.id) }

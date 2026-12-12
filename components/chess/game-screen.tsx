@@ -75,10 +75,10 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
   if (!game) {
     return (
       <div className="flex min-h-dvh items-center justify-center p-6 text-muted-foreground">
-        {error ? "Không tải được ván cờ. Đang thử lại..." : "Đang tải ván cờ..."}
+        {error ? "Couldn't load the game. Retrying..." : "Loading game..."}
         {error && (
           <Button variant="secondary" className="ml-3" onClick={onLeave}>
-            Về sảnh
+            Back to lobby
           </Button>
         )}
       </div>
@@ -91,8 +91,8 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
 
   const seat = game.seat
   const opponentSeat = seat === "w" ? "b" : "w"
-  const myName = (seat === "w" ? game.whiteName : game.blackName) ?? "Bạn"
-  const opponentName = (seat === "w" ? game.blackName : game.whiteName) ?? "Đối thủ"
+  const myName = (seat === "w" ? game.whiteName : game.blackName) ?? "You"
+  const opponentName = (seat === "w" ? game.blackName : game.whiteName) ?? "Opponent"
   const active = game.status === "active"
   const myTurn = active && game.turn === seat
   const offlineSelf = Boolean(error)
@@ -100,14 +100,14 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
   const iOfferedDraw = active && game.drawOfferBy === seat
 
   const statusText = !active
-    ? "Ván cờ đã kết thúc"
+    ? "Game over"
     : game.inCheck
       ? myTurn
-        ? "Bạn đang bị chiếu!"
-        : "Đối thủ đang bị chiếu"
+        ? "You're in check!"
+        : "Opponent is in check"
       : myTurn
-        ? "Đến lượt bạn"
-        : "Đang chờ đối thủ đi"
+        ? "Your turn"
+        : "Waiting for opponent to move"
 
   const movePairs: { n: number; white: string; black?: string }[] = []
   for (let i = 0; i < game.moves.length; i += 2) {
@@ -116,12 +116,12 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-2 px-3 pb-6 pt-3 lg:max-w-5xl lg:flex-row lg:items-start lg:gap-6">
-      <section className="flex flex-1 flex-col gap-2" aria-label="Bàn cờ">
+      <section className="flex flex-1 flex-col gap-2" aria-label="Chess board">
         {(offlineSelf || (!game.opponentOnline && active)) && (
           <p role="status" className="rounded-md bg-destructive/20 px-3 py-1.5 text-center text-sm text-foreground">
             {offlineSelf
-              ? "Bạn đang mất kết nối. Đang tự động kết nối lại..."
-              : "Đối thủ đang mất kết nối. Ván cờ vẫn tiếp tục, đồng hồ không dừng."}
+              ? "You're disconnected. Reconnecting automatically..."
+              : "Opponent is disconnected. The game continues and the clock keeps running."}
           </p>
         )}
         {notice && (
@@ -166,13 +166,13 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
 
         {theyOfferedDraw && (
           <div className="flex items-center justify-between gap-2 rounded-md border border-primary bg-card px-3 py-2">
-            <span className="text-sm">Đối thủ xin hòa</span>
+            <span className="text-sm">Opponent offers a draw</span>
             <div className="flex gap-2">
               <Button size="sm" onClick={() => doAction("accept-draw")} disabled={busy}>
-                Chấp nhận
+                Accept
               </Button>
               <Button size="sm" variant="secondary" onClick={() => doAction("decline-draw")} disabled={busy}>
-                Từ chối
+                Decline
               </Button>
             </div>
           </div>
@@ -182,11 +182,11 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
           <div className="grid grid-cols-2 gap-2">
             {iOfferedDraw ? (
               <Button variant="secondary" onClick={() => doAction("cancel-draw")} disabled={busy}>
-                Hủy xin hòa
+                Cancel draw offer
               </Button>
             ) : (
               <Button variant="secondary" onClick={() => doAction("offer-draw")} disabled={busy || theyOfferedDraw}>
-                Xin hòa
+                Offer draw
               </Button>
             )}
             <Button
@@ -199,25 +199,25 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
                 } else setConfirmResign(true)
               }}
             >
-              {confirmResign ? "Xác nhận đầu hàng" : "Đầu hàng"}
+              {confirmResign ? "Confirm resignation" : "Resign"}
             </Button>
           </div>
         ) : (
           dismissedResult && (
             <div className="grid grid-cols-2 gap-2">
-              <Button onClick={() => setDismissedResult(false)}>Xem kết quả</Button>
+              <Button onClick={() => setDismissedResult(false)}>View result</Button>
               <Button variant="secondary" onClick={onLeave}>
-                Về sảnh
+                Back to lobby
               </Button>
             </div>
           )
         )}
       </section>
 
-      <aside className="rounded-md border border-border bg-card/70 p-3 lg:w-64" aria-label="Lịch sử nước đi">
-        <h2 className="mb-2 font-display text-lg">Nước đi</h2>
+      <aside className="rounded-md border border-border bg-card/70 p-3 lg:w-64" aria-label="Move history">
+        <h2 className="mb-2 font-display text-lg">Moves</h2>
         {movePairs.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Chưa có nước đi nào.</p>
+          <p className="text-sm text-muted-foreground">No moves yet.</p>
         ) : (
           <ol className="grid max-h-28 grid-cols-[auto_1fr_1fr] gap-x-3 gap-y-0.5 overflow-y-auto text-sm tabular-nums lg:max-h-[28rem]">
             {movePairs.map((p) => (

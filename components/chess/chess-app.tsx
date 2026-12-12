@@ -29,15 +29,15 @@ export function ChessApp() {
         </span>
         {notConfigured ? (
           <p className="max-w-xs text-muted-foreground">
-            Máy chủ chưa được kết nối cơ sở dữ liệu. Vui lòng kết nối Neon trong phần cài đặt rồi tải lại trang.
+            The server isn't connected to a database yet. Please connect Neon in the settings, then reload the page.
           </p>
         ) : error ? (
           <>
-            <p className="text-muted-foreground">Không thể kết nối máy chủ. Đang thử lại...</p>
-            <Button onClick={() => mutate()}>Thử lại ngay</Button>
+            <p className="text-muted-foreground">Can't reach the server. Retrying...</p>
+            <Button onClick={() => mutate()}>Retry now</Button>
           </>
         ) : (
-          <p className="text-muted-foreground">Đang kết nối...</p>
+          <p className="text-muted-foreground">Connecting...</p>
         )}
       </main>
     )

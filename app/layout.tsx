@@ -4,16 +4,16 @@ import { Cormorant_Garamond, Nunito } from "next/font/google";
 import { AppWrapper } from "@/components/app-wrapper";
 import "./globals.css";
 
-const nunito = Nunito({ subsets: ["latin", "vietnamese"], display: "swap" });
+const nunito = Nunito({ subsets: ["latin"], display: "swap" });
 const cormorant = Cormorant_Garamond({
-  subsets: ["latin", "vietnamese"],
+  subsets: ["latin"],
   weight: ["600", "700"],
   display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Chess Master Online",
-  description: "Cờ vua trực tuyến cho hai người chơi: tạo phòng, mời bạn bè hoặc tìm đối thủ ngẫu nhiên.",
+  description: "Online chess for two players: create a room, invite a friend, or find a random opponent.",
     generator: 'v0.app'
 };
 
@@ -31,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className="bg-background">
+    <html lang="en" className="bg-background">
       <head>
         <style>{`
 html {

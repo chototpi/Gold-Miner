@@ -29,12 +29,12 @@ export function PlayerBar({ name, color, remainingMs, isTurn, online, isYou }: P
         />
         <span className="truncate font-semibold text-foreground">
           {name}
-          {isYou && <span className="ml-1 text-sm font-normal text-muted-foreground">(bạn)</span>}
+          {isYou && <span className="ml-1 text-sm font-normal text-muted-foreground">(you)</span>}
         </span>
         <span
           className={cn("size-2 shrink-0 rounded-full", online ? "bg-online" : "bg-muted-foreground/50")}
           role="img"
-          aria-label={online ? "Đang trực tuyến" : "Mất kết nối"}
+          aria-label={online ? "Online" : "Disconnected"}
         />
       </div>
       <span
@@ -43,7 +43,7 @@ export function PlayerBar({ name, color, remainingMs, isTurn, online, isYou }: P
           isTurn ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground",
           isTurn && low && "animate-pulse bg-destructive text-destructive-foreground",
         )}
-        aria-label={`Thời gian còn lại ${formatClock(remainingMs)}`}
+        aria-label={`Time remaining ${formatClock(remainingMs)}`}
       >
         {formatClock(remainingMs)}
       </span>
