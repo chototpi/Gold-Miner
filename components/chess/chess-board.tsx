@@ -12,9 +12,12 @@ import {
 } from "@/lib/chess/engine"
 import { cn } from "@/lib/utils"
 
+// Dùng bộ quân đặc (solid) cho cả hai bên để hình dạng giống nhau,
+// chỉ khác màu: trắng = ngà + viền nâu đậm, đen = đen + viền vàng.
+const SOLID: Record<string, string> = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
 const GLYPH: Record<Color, Record<string, string>> = {
-  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♟" },
-  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" },
+  w: SOLID,
+  b: SOLID,
 }
 const PROMOTION_CHOICES: Promotion[] = ["q", "r", "b", "n"]
 

@@ -92,25 +92,24 @@
   font-family: var(--font-chess-display), Georgia, serif;
 }
 
-/* Fill the chess glyph itself; do not add any background behind it. */
+/* Quân trắng: thân màu ngà sáng, viền nâu đậm. Quân đen: thân đen, viền vàng đồng.
+   Cả hai dùng cùng glyph đặc nên chỉ khác màu -> dễ phân biệt trên cả ô sáng lẫn ô tối. */
 .piece-light {
-  color: #ffffff;
-  -webkit-text-fill-color: #ffffff;
-  -webkit-text-stroke: 0.075em #24180f;
+  color: #fffcf0;
+  -webkit-text-fill-color: #fffcf0;
+  -webkit-text-stroke: 0.1em #1e1208;
   paint-order: stroke fill;
   text-shadow:
-    0 0.045em 0.04em rgb(0 0 0 / 0.7),
-    0 0.01em 0.015em rgb(0 0 0 / 0.9);
+    0 0.05em 0.05em rgb(0 0 0 / 0.55);
 }
 
 .piece-dark {
-  color: #111111;
-  -webkit-text-fill-color: #111111;
-  -webkit-text-stroke: 0.07em #f7e7c5;
+  color: #141418;
+  -webkit-text-fill-color: #141418;
+  -webkit-text-stroke: 0.08em #f0c85a;
   paint-order: stroke fill;
   text-shadow:
-    0 0.045em 0.04em rgb(0 0 0 / 0.65),
-    0 0.01em 0.015em rgb(255 255 255 / 0.35);
+    0 0.05em 0.05em rgb(0 0 0 / 0.5);
 }
 
 
