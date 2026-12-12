@@ -29,6 +29,7 @@ export function RoomChat({ gameId }: { gameId: string }) {
   })
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)
+  const [sendError, setSendError] = useState<string | null>(null)
   const messages = data?.messages ?? []
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -36,12 +37,13 @@ export function RoomChat({ gameId }: { gameId: string }) {
     const message = draft.trim()
     if (!message || sending || message.length > 500) return
     setSending(true)
+    setSendError(null)
     try {
       await api(path, { message })
       setDraft("")
       await mutate()
     } catch {
-      // Keep the draft so the player can retry if the message could not be sent.
+      setSendError("Message could not be sent. Please try again.")
     } finally {
       setSending(false)
     }
@@ -87,6 +89,7 @@ export function RoomChat({ gameId }: { gameId: string }) {
           Send
         </Button>
       </form>
+      {sendError && <p role="alert" className="text-xs text-destructive">{sendError}</p>}
       <p className="text-right text-xs text-muted-foreground">{draft.length}/500</p>
     </section>
   )
