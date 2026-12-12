@@ -21,6 +21,33 @@ const GLYPH: Record<Color, Record<string, string>> = {
 }
 const PROMOTION_CHOICES: Promotion[] = ["q", "r", "b", "n"]
 
+// Quân tốt vẽ bằng SVG: ký tự ♟ bị nhiều thiết bị hiển thị thành emoji (luôn màu đen),
+// khiến tốt trắng và tốt đen giống hệt nhau.
+function PawnIcon({ color }: { color: Color }) {
+  const fill = color === "w" ? "#fffcf0" : "#141418"
+  const stroke = color === "w" ? "#1e1208" : "#f0c85a"
+  const shapes = (
+    <>
+      <circle cx="22.5" cy="12.5" r="6" />
+      <rect x="15.5" y="19" width="14" height="3.5" rx="1.75" />
+      <path d="M18.5 22 C18 28 16 31 14.5 35 L30.5 35 C29 31 27 28 26.5 22 Z" />
+      <rect x="11.5" y="34.5" width="22" height="5" rx="2" />
+    </>
+  )
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 45 45"
+      className="relative z-10 size-[10.4cqw] select-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+    >
+      <g fill={stroke} stroke={stroke} strokeWidth="3.4" strokeLinejoin="round">
+        {shapes}
+      </g>
+      <g fill={fill}>{shapes}</g>
+    </svg>
+  )
+}
+
 interface ChessBoardProps {
   fen: string
   seat: Color
@@ -109,17 +136,20 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
                 </span>
               )}
               {piece && (
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    "relative z-10 select-none leading-none",
-                    piece.toLowerCase() === "p" ? "text-[6.5cqw]" : "text-[10.4cqw]",
-                    colorOf(piece) === "w" ? "piece-light" : "piece-dark",
-                  )}
-                >
-                  {GLYPH[colorOf(piece)][piece.toLowerCase()]}
-                  {"\uFE0E"}
-                </span>
+                piece.toLowerCase() === "p" ? (
+                  <PawnIcon color={colorOf(piece)} />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "relative z-10 select-none leading-none text-[10.4cqw]",
+                      colorOf(piece) === "w" ? "piece-light" : "piece-dark",
+                    )}
+                  >
+                    {GLYPH[colorOf(piece)][piece.toLowerCase()]}
+                    {"\uFE0E"}
+                  </span>
+                )
               )}
               {isTarget && !isCapture && (
                 <span className="absolute z-20 size-[3.4cqw] rounded-full bg-primary/70" aria-hidden="true" />
