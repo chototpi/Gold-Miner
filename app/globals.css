@@ -93,17 +93,17 @@
 }
 
 .piece-light {
-  color: var(--piece-light);
-  -webkit-text-stroke: 0.045em var(--piece-dark);
+  color: #fffdf4;
+  -webkit-text-stroke: 0.055em #30251c;
   paint-order: stroke fill;
-  text-shadow: 0 0.04em 0.06em oklch(0 0 0 / 0.35);
+  text-shadow: 0 0.06em 0.08em rgb(0 0 0 / 0.55);
 }
 
 .piece-dark {
-  color: var(--piece-dark);
-  -webkit-text-stroke: 0.02em oklch(0.75 0.03 80);
+  color: #17120f;
+  -webkit-text-stroke: 0.045em #f4dfb5;
   paint-order: stroke fill;
-  text-shadow: 0 0.04em 0.06em oklch(0 0 0 / 0.35);
+  text-shadow: 0 0.06em 0.08em rgb(0 0 0 / 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {
