@@ -3,16 +3,21 @@
 import { useCallback, useState } from "react"
 import { useSWRConfig } from "swr"
 import { Button } from "@/components/ui/button"
+import { ComputerGame } from "@/components/chess/computer-game"
 import { GameScreen } from "@/components/chess/game-screen"
 import { Lobby } from "@/components/chess/lobby"
 import { useChessSession } from "@/hooks/use-chess-session"
 import { ApiError } from "@/lib/chess/api"
+import type { Level } from "@/lib/chess/ai"
+import type { Color } from "@/lib/chess/engine"
 
 export function ChessApp() {
   const { data: session, error, mutate } = useChessSession()
   const { mutate: mutateGlobal } = useSWRConfig()
   // undefined = follow the server's resumable game, "" = player chose the lobby
   const [chosenGame, setChosenGame] = useState<string | undefined>(undefined)
+  // local game against the computer (never touches the server)
+  const [computer, setComputer] = useState<{ level: Level; color: Color } | null>(null)
 
   const leave = useCallback(() => {
     setChosenGame("")
@@ -43,11 +48,19 @@ export function ChessApp() {
     )
   }
 
+  if (computer) {
+    return <ComputerGame level={computer.level} color={computer.color} onLeave={() => setComputer(null)} />
+  }
+
   const currentGame = chosenGame === undefined ? session.activeGameId : chosenGame || null
 
   if (currentGame) {
     return <GameScreen key={currentGame} gameId={currentGame} onLeave={leave} onSwitchGame={setChosenGame} />
   }
 
-  return <Lobby player={session.player} onEnterGame={setChosenGame} />
+  return <Lobby
+      player={session.player}
+      onEnterGame={setChosenGame}
+      onPlayComputer={(level, color) => setComputer({ level, color })}
+    />
 }

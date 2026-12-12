@@ -2,6 +2,8 @@
 
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
+import { LEVELS, type Level } from "@/lib/chess/ai"
+import type { Color } from "@/lib/chess/engine"
 import { HistoryPanel } from "@/components/chess/history-panel"
 import { ApiError, TIME_OPTIONS, api, errorText, type OpenRoom, type PlayerInfo } from "@/lib/chess/api"
 import { useOpenRooms } from "@/hooks/use-open-rooms"
@@ -10,12 +12,15 @@ import { cn } from "@/lib/utils"
 interface LobbyProps {
   player: PlayerInfo
   onEnterGame: (id: string) => void
+  onPlayComputer: (level: Level, color: Color) => void
 }
 
-export function Lobby({ player, onEnterGame }: LobbyProps) {
+export function Lobby({ player, onEnterGame, onPlayComputer }: LobbyProps) {
   const [tab, setTab] = useState<"play" | "history">("play")
   const [minutes, setMinutes] = useState(10)
   const [code, setCode] = useState("")
+  const [level, setLevel] = useState<Level>("medium")
+  const [colorChoice, setColorChoice] = useState<Color | "random">("random")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -117,6 +122,60 @@ export function Lobby({ player, onEnterGame }: LobbyProps) {
               Create private room (with code)
             </Button>
           </div>
+
+          <section className="flex flex-col gap-3 rounded-lg border border-border bg-card/70 p-3" aria-label="Play vs computer">
+            <h2 className="text-sm font-semibold text-muted-foreground">Play vs computer</h2>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Difficulty">
+              {LEVELS.map((l) => (
+                <button
+                  key={l.id}
+                  type="button"
+                  aria-pressed={level === l.id}
+                  onClick={() => setLevel(l.id)}
+                  className={cn(
+                    "rounded-md border py-2 text-sm font-semibold",
+                    level === l.id
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card/70 text-foreground",
+                  )}
+                >
+                  {l.label}
+                </button>
+              ))}
+            </div>
+            <p className="-mt-1 text-xs text-muted-foreground">{LEVELS.find((l) => l.id === level)?.hint}</p>
+            <div className="grid grid-cols-3 gap-2" role="group" aria-label="Your color">
+              {(
+                [
+                  ["w", "White"],
+                  ["b", "Black"],
+                  ["random", "Random"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-pressed={colorChoice === id}
+                  onClick={() => setColorChoice(id)}
+                  className={cn(
+                    "rounded-md border py-2 text-sm font-semibold",
+                    colorChoice === id
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card/70 text-foreground",
+                  )}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <Button
+              size="lg"
+              variant="secondary"
+              onClick={() => onPlayComputer(level, colorChoice === "random" ? (Math.random() < 0.5 ? "w" : "b") : colorChoice)}
+            >
+              Start game vs computer
+            </Button>
+          </section>
 
           <OpenRooms busy={busy} onJoin={(roomId) => start({ action: "join", roomId }, "/api/rooms")} />
 

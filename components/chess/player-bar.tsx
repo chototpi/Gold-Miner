@@ -8,10 +8,12 @@ interface PlayerBarProps {
   isTurn: boolean
   online: boolean
   isYou?: boolean
+  /** hide the clock (games without a time limit) */
+  hideClock?: boolean
 }
 
-export function PlayerBar({ name, color, remainingMs, isTurn, online, isYou }: PlayerBarProps) {
-  const low = remainingMs < 30_000
+export function PlayerBar({ name, color, remainingMs, isTurn, online, isYou, hideClock }: PlayerBarProps) {
+  const low = !hideClock && remainingMs < 30_000
   return (
     <div
       className={cn(
@@ -37,16 +39,18 @@ export function PlayerBar({ name, color, remainingMs, isTurn, online, isYou }: P
           aria-label={online ? "Online" : "Disconnected"}
         />
       </div>
-      <span
-        className={cn(
-          "rounded px-2 py-0.5 font-display text-2xl font-bold tabular-nums leading-none",
-          isTurn ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground",
-          isTurn && low && "animate-pulse bg-destructive text-destructive-foreground",
-        )}
-        aria-label={`Time remaining ${formatClock(remainingMs)}`}
-      >
-        {formatClock(remainingMs)}
-      </span>
+      {!hideClock && (
+        <span
+          className={cn(
+            "rounded px-2 py-0.5 font-display text-2xl font-bold tabular-nums leading-none",
+            isTurn ? "bg-primary text-primary-foreground" : "bg-secondary text-secondary-foreground",
+            isTurn && low && "animate-pulse bg-destructive text-destructive-foreground",
+          )}
+          aria-label={`Time remaining ${formatClock(remainingMs)}`}
+        >
+          {formatClock(remainingMs)}
+        </span>
+      )}
     </div>
   )
 }
