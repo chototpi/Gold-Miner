@@ -106,11 +106,11 @@ export function GameScreen({ gameId, onLeave, onSwitchGame }: GameScreenProps) {
 
   const seat = game.seat
   const opponentSeat = seat === "w" ? "b" : "w"
-  const myName = (seat === "w" ? game.whiteName : game.blackName) ?? "You"
-  const opponentName = (seat === "w" ? game.blackName : game.whiteName) ?? (waiting ? "Waiting for opponent..." : "Opponent")
   const active = game.status === "active"
   const waiting = game.status === "waiting"
   const finished = game.status === "finished"
+  const myName = (seat === "w" ? game.whiteName : game.blackName) ?? "You"
+  const opponentName = (seat === "w" ? game.blackName : game.whiteName) ?? (waiting ? "Waiting for opponent..." : "Opponent")
   const myTurn = active && game.turn === seat
   const offlineSelf = Boolean(error)
   const theyOfferedDraw = active && game.drawOfferBy === opponentSeat
