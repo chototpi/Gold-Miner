@@ -9,6 +9,7 @@ import { api } from "@/lib/chess/api"
 interface ChatMessage {
   id: string
   playerId: string
+  isMine: boolean
   playerName: string
   message: string
   createdAt: number
@@ -18,7 +19,7 @@ interface ChatResponse {
   messages: ChatMessage[]
 }
 
-export function RoomChat({ gameId, playerId }: { gameId: string; playerId: string }) {
+export function RoomChat({ gameId }: { gameId: string }) {
   const path = `/api/rooms/${gameId}/chat`
   const { data, error, mutate } = useSWR<ChatResponse>(path, (url: string) => api<ChatResponse>(url), {
     refreshInterval: 2000,
@@ -39,6 +40,8 @@ export function RoomChat({ gameId, playerId }: { gameId: string; playerId: strin
       await api(path, { message })
       setDraft("")
       await mutate()
+    } catch {
+      // Keep the draft so the player can retry if the message could not be sent.
     } finally {
       setSending(false)
     }
@@ -57,9 +60,9 @@ export function RoomChat({ gameId, playerId }: { gameId: string; playerId: strin
           <p className="py-4 text-center text-sm text-muted-foreground">No messages yet. Say hello!</p>
         ) : (
           messages.map((item) => (
-            <div key={item.id} className={item.playerId === playerId ? "ml-6 self-end text-right" : "mr-6 self-start"}>
+            <div key={item.id} className={item.isMine ? "ml-6 self-end text-right" : "mr-6 self-start"}>
               <p className="mb-0.5 text-xs text-muted-foreground">
-                {item.playerId === playerId ? "You" : item.playerName}
+                {item.isMine ? "You" : item.playerName}
                 {" · "}
                 {new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </p>
