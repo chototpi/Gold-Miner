@@ -12,10 +12,7 @@ import {
 } from "@/lib/chess/engine"
 import { cn } from "@/lib/utils"
 
-const GLYPH: Record<Color, Record<string, string>> = {
-  w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
-  b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" },
-}
+const GLYPH: Record<string, string> = { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" }
 const PROMOTION_CHOICES: Promotion[] = ["q", "r", "b", "n"]
 
 interface ChessBoardProps {
@@ -114,7 +111,7 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
                     colorOf(piece) === "w" ? "piece-light" : "piece-dark",
                   )}
                 >
-                  {GLYPH[colorOf(piece)][piece.toLowerCase()]}
+                  {GLYPH[piece.toLowerCase()]}
                   {"\uFE0E"}
                 </span>
               )}
@@ -151,7 +148,7 @@ export function ChessBoard({ fen, seat, lastMove, inCheck, canMove, onMove }: Ch
                   className="flex size-14 items-center justify-center rounded-md bg-square-light hover:bg-highlight"
                 >
                   <span className={cn("text-4xl leading-none", seat === "w" ? "piece-light" : "piece-dark")}>
-                    {GLYPH[seat][choice]}
+                    {GLYPH[choice]}
                     {"\uFE0E"}
                   </span>
                 </button>
