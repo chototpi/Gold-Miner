@@ -1,5 +1,5 @@
-import { XiangqiApp } from "@/components/xiangqi/xiangqi-app"
+import { ChessApp } from "@/components/chess/chess-app"
 
 export default function HomePage() {
-  return <XiangqiApp />
+  return <ChessApp />
 }

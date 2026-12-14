@@ -9,7 +9,7 @@ import {
   type EndReason,
   type GameResult,
   type Outcome,
-} from "@/lib/xiangqi/engine"
+} from "@/lib/chess/engine"
 import type { Queryable } from "./types"
 import { HttpError } from "./http"
 
@@ -21,6 +21,7 @@ export interface StoredMove {
   san: string
   from: number
   to: number
+  promotion?: string
 }
 
 export interface GameRow {
@@ -28,15 +29,15 @@ export interface GameRow {
   code: string | null
   mode: "private" | "random" | "rematch" | "room"
   status: "waiting" | "active" | "finished"
-  redId: string | null
+  whiteId: string | null
   blackId: string | null
-  redName: string | null
+  whiteName: string | null
   blackName: string | null
   fen: string
   moves: StoredMove[]
   reps: Record<string, number>
   timeMs: number
-  redMs: number
+  whiteMs: number
   blackMs: number
   turnStartedAt: number
   result: GameResult | null
@@ -44,7 +45,7 @@ export interface GameRow {
   drawOfferBy: Color | null
   rematchOfferBy: Color | null
   rematchGameId: string | null
-  redSeen: number
+  whiteSeen: number
   blackSeen: number
   createdAt: number
   finishedAt: number | null
@@ -56,15 +57,15 @@ export function mapGame(r: Record<string, unknown>): GameRow {
     code: (r.code as string | null) ?? null,
     mode: r.mode as GameRow["mode"],
     status: r.status as GameRow["status"],
-    redId: (r.red_id as string | null) ?? null,
+    whiteId: (r.white_id as string | null) ?? null,
     blackId: (r.black_id as string | null) ?? null,
-    redName: (r.red_name as string | null) ?? null,
+    whiteName: (r.white_name as string | null) ?? null,
     blackName: (r.black_name as string | null) ?? null,
     fen: String(r.fen),
     moves: (r.moves as StoredMove[]) ?? [],
     reps: (r.reps as Record<string, number>) ?? {},
     timeMs: Number(r.time_ms),
-    redMs: Number(r.red_ms),
+    whiteMs: Number(r.white_ms),
     blackMs: Number(r.black_ms),
     turnStartedAt: Number(r.turn_started_at),
     result: (r.result as GameResult | null) ?? null,
@@ -72,7 +73,7 @@ export function mapGame(r: Record<string, unknown>): GameRow {
     drawOfferBy: (r.draw_offer_by as Color | null) ?? null,
     rematchOfferBy: (r.rematch_offer_by as Color | null) ?? null,
     rematchGameId: (r.rematch_game_id as string | null) ?? null,
-    redSeen: Number(r.red_seen),
+    whiteSeen: Number(r.white_seen),
     blackSeen: Number(r.black_seen),
     createdAt: Number(r.created_at),
     finishedAt: r.finished_at == null ? null : Number(r.finished_at),
@@ -94,7 +95,7 @@ export async function insertGame(
     mode: GameRow["mode"]
     status: GameRow["status"]
     timeMs: number
-    red: { id: string; name: string } | null
+    white: { id: string; name: string } | null
     black: { id: string; name: string } | null
     code: string | null
     now: number
@@ -102,9 +103,9 @@ export async function insertGame(
 ): Promise<GameRow> {
   const startKey = positionKey(fromFen(START_FEN))
   const { rows } = await db.query(
-    `INSERT INTO xq_games
-      (id, code, mode, status, red_id, black_id, red_name, black_name, fen, moves, reps,
-       time_ms, red_ms, black_ms, turn_started_at, red_seen, black_seen, created_at)
+    `INSERT INTO chess_games
+      (id, code, mode, status, white_id, black_id, white_name, black_name, fen, moves, reps,
+       time_ms, white_ms, black_ms, turn_started_at, white_seen, black_seen, created_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'[]'::jsonb,$10::jsonb,$11,$11,$11,$12,$13,$13,$13)
      RETURNING *`,
     [
@@ -112,9 +113,9 @@ export async function insertGame(
       input.code,
       input.mode,
       input.status,
-      input.red?.id ?? null,
+      input.white?.id ?? null,
       input.black?.id ?? null,
-      input.red?.name ?? null,
+      input.white?.name ?? null,
       input.black?.name ?? null,
       START_FEN,
       JSON.stringify({ [startKey]: 1 }),
@@ -127,36 +128,36 @@ export async function insertGame(
 }
 
 export async function lockGame(db: Queryable, id: string): Promise<GameRow> {
-  const { rows } = await db.query("SELECT * FROM xq_games WHERE id = $1 FOR UPDATE", [id])
+  const { rows } = await db.query("SELECT * FROM chess_games WHERE id = $1 FOR UPDATE", [id])
   if (!rows[0]) throw new HttpError(404, "GAME_NOT_FOUND")
   return mapGame(rows[0])
 }
 
 export function seatOf(g: GameRow, playerId: string): Color {
-  if (g.redId === playerId) return "w"
+  if (g.whiteId === playerId) return "w"
   if (g.blackId === playerId) return "b"
   throw new HttpError(403, "NOT_A_PLAYER")
 }
 
 export async function saveGame(db: Queryable, g: GameRow) {
   await db.query(
-    `UPDATE xq_games SET
-       status=$2, red_id=$3, black_id=$4, red_name=$5, black_name=$6, fen=$7,
-       moves=$8::jsonb, reps=$9::jsonb, red_ms=$10, black_ms=$11, turn_started_at=$12,
+    `UPDATE chess_games SET
+       status=$2, white_id=$3, black_id=$4, white_name=$5, black_name=$6, fen=$7,
+       moves=$8::jsonb, reps=$9::jsonb, white_ms=$10, black_ms=$11, turn_started_at=$12,
        result=$13, reason=$14, draw_offer_by=$15, rematch_offer_by=$16, rematch_game_id=$17,
-       red_seen=$18, black_seen=$19, finished_at=$20
+       white_seen=$18, black_seen=$19, finished_at=$20
      WHERE id=$1`,
     [
       g.id,
       g.status,
-      g.redId,
+      g.whiteId,
       g.blackId,
-      g.redName,
+      g.whiteName,
       g.blackName,
       g.fen,
       JSON.stringify(g.moves),
       JSON.stringify(g.reps),
-      g.redMs,
+      g.whiteMs,
       g.blackMs,
       g.turnStartedAt,
       g.result,
@@ -164,7 +165,7 @@ export async function saveGame(db: Queryable, g: GameRow) {
       g.drawOfferBy,
       g.rematchOfferBy,
       g.rematchGameId,
-      g.redSeen,
+      g.whiteSeen,
       g.blackSeen,
       g.finishedAt,
     ],
@@ -178,14 +179,14 @@ export async function finishGame(db: Queryable, g: GameRow, outcome: Outcome, no
   g.reason = outcome.reason
   g.finishedAt = now
   g.drawOfferBy = null
-  if (!g.redId || !g.blackId) return
+  if (!g.whiteId || !g.blackId) return
   if (outcome.result === "1/2-1/2") {
-    await db.query("UPDATE xq_players SET draws = draws + 1 WHERE id = ANY($1::text[])", [[g.redId, g.blackId]])
+    await db.query("UPDATE chess_players SET draws = draws + 1 WHERE id = ANY($1::text[])", [[g.whiteId, g.blackId]])
   } else {
-    const winner = outcome.result === "1-0" ? g.redId : g.blackId
-    const loser = outcome.result === "1-0" ? g.blackId : g.redId
-    await db.query("UPDATE xq_players SET wins = wins + 1 WHERE id = $1", [winner])
-    await db.query("UPDATE xq_players SET losses = losses + 1 WHERE id = $1", [loser])
+    const winner = outcome.result === "1-0" ? g.whiteId : g.blackId
+    const loser = outcome.result === "1-0" ? g.blackId : g.whiteId
+    await db.query("UPDATE chess_players SET wins = wins + 1 WHERE id = $1", [winner])
+    await db.query("UPDATE chess_players SET losses = losses + 1 WHERE id = $1", [loser])
   }
 }
 
@@ -193,9 +194,9 @@ export async function finishGame(db: Queryable, g: GameRow, outcome: Outcome, no
 export async function settleClock(db: Queryable, g: GameRow, now: number): Promise<boolean> {
   if (g.status !== "active") return false
   const turn = g.fen.split(" ")[1] as Color
-  const remaining = (turn === "w" ? g.redMs : g.blackMs) - (now - g.turnStartedAt)
+  const remaining = (turn === "w" ? g.whiteMs : g.blackMs) - (now - g.turnStartedAt)
   if (remaining > 0) return false
-  if (turn === "w") g.redMs = 0
+  if (turn === "w") g.whiteMs = 0
   else g.blackMs = 0
   const winner: Color = turn === "w" ? "b" : "w"
   const canWin = hasMatingMaterial(fromFen(g.fen).board, winner)
@@ -211,7 +212,7 @@ export async function settleClock(db: Queryable, g: GameRow, now: number): Promi
 }
 
 export function touchSeat(g: GameRow, seat: Color, now: number) {
-  if (seat === "w") g.redSeen = now
+  if (seat === "w") g.whiteSeen = now
   else g.blackSeen = now
 }
 
@@ -228,8 +229,8 @@ export function toView(
   now: number,
   room: RoomFlags = { inRoom: false, opponentLeft: false },
 ) {
-  const opponentSeen = seat === "w" ? g.blackSeen : g.redSeen
-  const opponentSeated = seat === "w" ? g.blackId : g.redId
+  const opponentSeen = seat === "w" ? g.blackSeen : g.whiteSeen
+  const opponentSeated = seat === "w" ? g.blackId : g.whiteId
   const position = fromFen(g.fen)
   const last = g.moves[g.moves.length - 1]
   return {
@@ -242,10 +243,10 @@ export function toView(
     turn: position.turn,
     moves: g.moves,
     lastMove: last ? { from: last.from, to: last.to } : null,
-    redName: g.redName,
+    whiteName: g.whiteName,
     blackName: g.blackName,
     timeMs: g.timeMs,
-    redMs: g.redMs,
+    whiteMs: g.whiteMs,
     blackMs: g.blackMs,
     turnStartedAt: g.turnStartedAt,
     serverNow: now,
@@ -265,13 +266,13 @@ export type GameView = ReturnType<typeof toView>
 
 export async function findResumableGameId(db: Queryable, playerId: string, now: number): Promise<string | null> {
   const { rows } = await db.query(
-    `SELECT id FROM xq_games
-     WHERE (red_id = $1 OR black_id = $1)
+    `SELECT id FROM chess_games
+     WHERE (white_id = $1 OR black_id = $1)
        AND (
          status = 'active'
-         OR (status = 'waiting' AND GREATEST(red_seen, black_seen) > $2)
+         OR (status = 'waiting' AND GREATEST(white_seen, black_seen) > $2)
          OR (status = 'finished' AND EXISTS (
-           SELECT 1 FROM xq_rooms r WHERE r.game_id = xq_games.id AND (r.p1_id = $1 OR r.p2_id = $1)
+           SELECT 1 FROM chess_rooms r WHERE r.game_id = chess_games.id AND (r.p1_id = $1 OR r.p2_id = $1)
          ))
        )
      ORDER BY created_at DESC LIMIT 1`,
@@ -282,20 +283,20 @@ export async function findResumableGameId(db: Queryable, playerId: string, now: 
 
 export async function deleteWaitingGames(db: Queryable, playerId: string) {
   await db.query(
-    `DELETE FROM xq_games WHERE status = 'waiting' AND (red_id = $1 OR black_id = $1)`,
+    `DELETE FROM chess_games WHERE status = 'waiting' AND (white_id = $1 OR black_id = $1)`,
     [playerId],
   )
 }
 
 export async function purgeStaleWaitingGames(db: Queryable, now: number) {
-  await db.query(`DELETE FROM xq_games WHERE status = 'waiting' AND GREATEST(red_seen, black_seen) < $1`, [
+  await db.query(`DELETE FROM chess_games WHERE status = 'waiting' AND GREATEST(white_seen, black_seen) < $1`, [
     now - 10 * 60_000,
   ])
 }
 
 export async function assertNoActiveGame(db: Queryable, playerId: string) {
   const { rows } = await db.query(
-    `SELECT id FROM xq_games WHERE status = 'active' AND (red_id = $1 OR black_id = $1) LIMIT 1`,
+    `SELECT id FROM chess_games WHERE status = 'active' AND (white_id = $1 OR black_id = $1) LIMIT 1`,
     [playerId],
   )
   if (rows[0]) throw new HttpError(409, "ALREADY_IN_GAME", { gameId: String(rows[0].id) })
@@ -303,9 +304,9 @@ export async function assertNoActiveGame(db: Queryable, playerId: string) {
 
 /** Seats the player in the free seat of a waiting game and starts it. */
 export function seatPlayer(g: GameRow, player: { id: string; name: string }, now: number) {
-  if (!g.redId) {
-    g.redId = player.id
-    g.redName = player.name
+  if (!g.whiteId) {
+    g.whiteId = player.id
+    g.whiteName = player.name
   } else {
     g.blackId = player.id
     g.blackName = player.name

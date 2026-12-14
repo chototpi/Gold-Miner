@@ -37,8 +37,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-app-sans);
-  --font-display: var(--font-app-display);
+  --font-sans: var(--font-chess-sans);
+  --font-display: var(--font-chess-display);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -89,8 +89,29 @@
 }
 
 .font-display {
-  font-family: var(--font-app-display), Georgia, serif;
+  font-family: var(--font-chess-display), Georgia, serif;
 }
+
+/* White pieces: bright ivory body, dark brown outline. Black pieces: black body, gold outline.
+   Both use the same solid glyph so only the color differs -> easy to tell apart on light and dark squares. */
+.piece-light {
+  color: #fffcf0;
+  -webkit-text-fill-color: #fffcf0;
+  -webkit-text-stroke: 0.1em #1e1208;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.05em 0.05em rgb(0 0 0 / 0.55);
+}
+
+.piece-dark {
+  color: #141418;
+  -webkit-text-fill-color: #141418;
+  -webkit-text-stroke: 0.08em #f0c85a;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.05em 0.05em rgb(0 0 0 / 0.5);
+}
+
 
 @media (prefers-reduced-motion: reduce) {
   .animate-spin,

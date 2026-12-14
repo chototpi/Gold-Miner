@@ -5,7 +5,7 @@ import { json, route } from "@/lib/server/http"
 
 export const GET = route(async (req) => {
   const session = await requirePlayer(req)
-  const { rows } = await query("SELECT * FROM xq_players WHERE id = $1", [session.id])
+  const { rows } = await query("SELECT * FROM chess_players WHERE id = $1", [session.id])
   const player = rows[0] ? mapPlayer(rows[0]) : session
   const activeGameId = await findResumableGameId({ query }, player.id, Date.now())
   return json({ player, activeGameId })

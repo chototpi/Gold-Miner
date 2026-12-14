@@ -12,7 +12,7 @@ export const GET = route(async (req, ctx: { params: Promise<{ id: string }> }) =
     const g = await lockGame(db, id)
     const seat = seatOf(g, player.id)
     const settled = await settleClock(db, g, now)
-    const lastSeen = seat === "w" ? g.redSeen : g.blackSeen
+    const lastSeen = seat === "w" ? g.whiteSeen : g.blackSeen
     if (settled || now - lastSeen > 2_500) {
       touchSeat(g, seat, now)
       await saveGame(db, g)

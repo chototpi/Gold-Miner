@@ -12,8 +12,8 @@ const cormorant = Cormorant_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: "Xiangqi Master Online",
-  description: "Online Chinese chess (Xiangqi) for two players: create a room, invite a friend, or find a random opponent.",
+  title: "Chess Master Online",
+  description: "Online chess for two players: create a room, invite a friend, or find a random opponent.",
     generator: 'v0.app'
 };
 
@@ -36,8 +36,8 @@ export default function RootLayout({
         <style>{`
 html {
   font-family: ${nunito.style.fontFamily};
-  --font-app-sans: ${nunito.style.fontFamily};
-  --font-app-display: ${cormorant.style.fontFamily};
+  --font-chess-sans: ${nunito.style.fontFamily};
+  --font-chess-display: ${cormorant.style.fontFamily};
 }
         `}</style>
       </head>

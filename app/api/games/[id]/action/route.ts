@@ -1,4 +1,4 @@
-import type { Color } from "@/lib/xiangqi/engine"
+import type { Color } from "@/lib/chess/engine"
 import { requirePlayer } from "@/lib/server/auth"
 import { withTx } from "@/lib/server/db"
 import {
@@ -61,19 +61,19 @@ export const POST = route(async (req, ctx: { params: Promise<{ id: string }> }) 
         break
       case "rematch": {
         if (g.status !== "finished" || g.rematchGameId) throw new HttpError(409, "NO_REMATCH")
-        if (g.rematchOfferBy === opponent && g.redId && g.blackId) {
+        if (g.rematchOfferBy === opponent && g.whiteId && g.blackId) {
           const next = await insertGame(db, {
             mode: "rematch",
             status: "active",
             timeMs: g.timeMs,
-            red: { id: g.blackId, name: g.blackName ?? "" },
-            black: { id: g.redId, name: g.redName ?? "" },
+            white: { id: g.blackId, name: g.blackName ?? "" },
+            black: { id: g.whiteId, name: g.whiteName ?? "" },
             code: null,
             now,
           })
           g.rematchGameId = next.id
           // the open room (if any) continues with the rematch game
-          await db.query("UPDATE xq_rooms SET game_id = $2 WHERE game_id = $1", [g.id, next.id])
+          await db.query("UPDATE chess_rooms SET game_id = $2 WHERE game_id = $1", [g.id, next.id])
           g.rematchOfferBy = null
         } else {
           g.rematchOfferBy = seat

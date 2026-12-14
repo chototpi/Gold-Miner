@@ -14,7 +14,7 @@ import {
 } from "./games"
 import { HttpError } from "./http"
 import type { Queryable } from "./types"
-import type { Color } from "@/lib/xiangqi/engine"
+import type { Color } from "@/lib/chess/engine"
 
 /**
  * Open (public) rooms
@@ -85,23 +85,23 @@ export async function sweepRooms(now: number) {
   for (const n of [1, 2]) {
     await query(
       `WITH evicted AS (
-         UPDATE xq_rooms r SET p${n}_id = NULL, p${n}_name = NULL, p${n}_seen = 0
+         UPDATE chess_rooms r SET p${n}_id = NULL, p${n}_name = NULL, p${n}_seen = 0
          WHERE r.p${n}_id IS NOT NULL AND r.p${n}_seen < $1
-           AND NOT EXISTS (SELECT 1 FROM xq_games g WHERE g.id = r.game_id AND g.status = 'active')
+           AND NOT EXISTS (SELECT 1 FROM chess_games g WHERE g.id = r.game_id AND g.status = 'active')
          RETURNING r.id
        )
-       DELETE FROM xq_room_messages WHERE room_id IN (SELECT id FROM evicted)`,
+       DELETE FROM chess_room_messages WHERE room_id IN (SELECT id FROM evicted)`,
       [cutoff],
     )
   }
   const { rows } = await query(
-    `DELETE FROM xq_rooms r
+    `DELETE FROM chess_rooms r
      WHERE (r.p1_id IS NULL AND r.p2_id IS NULL)
-        OR NOT EXISTS (SELECT 1 FROM xq_games g WHERE g.id = r.game_id)
+        OR NOT EXISTS (SELECT 1 FROM chess_games g WHERE g.id = r.game_id)
      RETURNING r.game_id`,
   )
   if (rows.length > 0) {
-    await query(`DELETE FROM xq_games WHERE status = 'waiting' AND id = ANY($1::text[])`, [
+    await query(`DELETE FROM chess_games WHERE status = 'waiting' AND id = ANY($1::text[])`, [
       rows.map((r) => String(r.game_id)),
     ])
   }
@@ -109,17 +109,17 @@ export async function sweepRooms(now: number) {
 
 /** Heartbeat: marks the player as present in their room. */
 export async function touchRoom(db: Queryable, playerId: string, now: number) {
-  await db.query("UPDATE xq_rooms SET p1_seen = $2 WHERE p1_id = $1", [playerId, now])
-  await db.query("UPDATE xq_rooms SET p2_seen = $2 WHERE p2_id = $1", [playerId, now])
+  await db.query("UPDATE chess_rooms SET p1_seen = $2 WHERE p1_id = $1", [playerId, now])
+  await db.query("UPDATE chess_rooms SET p2_seen = $2 WHERE p2_id = $1", [playerId, now])
 }
 
 /** Room-related flags for a game view (see toView). */
 export async function roomFlags(db: Queryable, g: GameRow, seat: Color, playerId: string): Promise<RoomFlags> {
-  const { rows } = await db.query("SELECT p1_id, p2_id FROM xq_rooms WHERE game_id = $1 LIMIT 1", [g.id])
+  const { rows } = await db.query("SELECT p1_id, p2_id FROM chess_rooms WHERE game_id = $1 LIMIT 1", [g.id])
   if (!rows[0]) return { inRoom: false, opponentLeft: false }
   const ids = [rows[0].p1_id, rows[0].p2_id].filter(Boolean) as string[]
   const inRoom = ids.includes(playerId)
-  const opponentId = seat === "w" ? g.blackId : g.redId
+  const opponentId = seat === "w" ? g.blackId : g.whiteId
   return {
     inRoom,
     opponentLeft: inRoom && g.status === "finished" && Boolean(opponentId) && !ids.includes(opponentId as string),
@@ -136,14 +136,14 @@ export async function roomFlags(db: Queryable, g: GameRow, seat: Color, playerId
 export async function leaveRoomTx(db: Queryable, playerId: string, now: number) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { rows: peek } = await db.query(
-      "SELECT game_id FROM xq_rooms WHERE p1_id = $1 OR p2_id = $1 LIMIT 1",
+      "SELECT game_id FROM chess_rooms WHERE p1_id = $1 OR p2_id = $1 LIMIT 1",
       [playerId],
     )
     if (!peek[0]) return
     const gameId = String(peek[0].game_id)
-    const { rows: gameRows } = await db.query("SELECT * FROM xq_games WHERE id = $1 FOR UPDATE", [gameId])
+    const { rows: gameRows } = await db.query("SELECT * FROM chess_games WHERE id = $1 FOR UPDATE", [gameId])
     const { rows: roomRows } = await db.query(
-      "SELECT * FROM xq_rooms WHERE p1_id = $1 OR p2_id = $1 LIMIT 1 FOR UPDATE",
+      "SELECT * FROM chess_rooms WHERE p1_id = $1 OR p2_id = $1 LIMIT 1 FOR UPDATE",
       [playerId],
     )
     if (!roomRows[0]) return
@@ -151,8 +151,8 @@ export async function leaveRoomTx(db: Queryable, playerId: string, now: number) 
     if (room.gameId !== gameId) continue // the room moved to another game meanwhile; lock that one instead
     const g = gameRows[0] ? mapGame(gameRows[0]) : null
 
-    if (g && g.status === "active" && (g.redId === playerId || g.blackId === playerId)) {
-      const mySeat: Color = g.redId === playerId ? "w" : "b"
+    if (g && g.status === "active" && (g.whiteId === playerId || g.blackId === playerId)) {
+      const mySeat: Color = g.whiteId === playerId ? "w" : "b"
       await finishGame(db, g, { result: mySeat === "w" ? "0-1" : "1-0", reason: "left" }, now)
       await saveGame(db, g)
     }
@@ -160,12 +160,12 @@ export async function leaveRoomTx(db: Queryable, playerId: string, now: number) 
     const slot = room.p1Id === playerId ? 1 : 2
     const otherId = slot === 1 ? room.p2Id : room.p1Id
     if (!otherId) {
-      await db.query("DELETE FROM xq_rooms WHERE id = $1", [room.id])
-      if (g && g.status === "waiting") await db.query("DELETE FROM xq_games WHERE id = $1", [g.id])
+      await db.query("DELETE FROM chess_rooms WHERE id = $1", [room.id])
+      if (g && g.status === "waiting") await db.query("DELETE FROM chess_games WHERE id = $1", [g.id])
     } else {
       // A room starts a fresh conversation whenever either occupant leaves.
-      await db.query("DELETE FROM xq_room_messages WHERE room_id = $1", [room.id])
-      await db.query(`UPDATE xq_rooms SET p${slot}_id = NULL, p${slot}_name = NULL, p${slot}_seen = 0 WHERE id = $1`, [
+      await db.query("DELETE FROM chess_room_messages WHERE room_id = $1", [room.id])
+      await db.query(`UPDATE chess_rooms SET p${slot}_id = NULL, p${slot}_name = NULL, p${slot}_seen = 0 WHERE id = $1`, [
         room.id,
       ])
     }
@@ -179,7 +179,7 @@ export const leaveRoom = (playerId: string, now: number) => withTx((db) => leave
 async function leaveOtherRoom(playerId: string, now: number, keepRoomId?: string) {
   await withTx(async (db) => {
     await assertNoActiveGame(db, playerId)
-    const { rows } = await db.query("SELECT id FROM xq_rooms WHERE p1_id = $1 OR p2_id = $1 LIMIT 1", [playerId])
+    const { rows } = await db.query("SELECT id FROM chess_rooms WHERE p1_id = $1 OR p2_id = $1 LIMIT 1", [playerId])
     if (rows[0] && String(rows[0].id) !== keepRoomId) await leaveRoomTx(db, playerId, now)
   })
 }
@@ -187,8 +187,8 @@ async function leaveOtherRoom(playerId: string, now: number, keepRoomId?: string
 export async function listOpenRooms(playerId: string, now: number): Promise<OpenRoom[]> {
   await sweepRooms(now)
   const { rows } = await query(
-    `SELECT r.* FROM xq_rooms r
-     JOIN xq_games g ON g.id = r.game_id
+    `SELECT r.* FROM chess_rooms r
+     JOIN chess_games g ON g.id = r.game_id
      WHERE g.status <> 'active'
        AND r.p1_id IS DISTINCT FROM $2 AND r.p2_id IS DISTINCT FROM $2
        AND ((r.p1_id IS NOT NULL AND r.p1_seen > $1)::int + (r.p2_id IS NOT NULL AND r.p2_seen > $1)::int) = 1
@@ -211,18 +211,18 @@ export async function createRoom(player: { id: string; name: string }, minutes: 
     await purgeStaleWaitingGames(db, now)
     await deleteWaitingGames(db, player.id)
     const host = { id: player.id, name: player.name }
-    const hostIsRed = Math.random() < 0.5
+    const hostIsWhite = Math.random() < 0.5
     const game = await insertGame(db, {
       mode: "room",
       status: "waiting",
       timeMs: minutes * 60_000,
-      red: hostIsRed ? host : null,
-      black: hostIsRed ? null : host,
+      white: hostIsWhite ? host : null,
+      black: hostIsWhite ? null : host,
       code: null,
       now,
     })
     await db.query(
-      `INSERT INTO xq_rooms (id, time_ms, game_id, p1_id, p1_name, p1_seen, created_at)
+      `INSERT INTO chess_rooms (id, time_ms, game_id, p1_id, p1_name, p1_seen, created_at)
        VALUES ($1, $2, $3, $4, $5, $6, $6)`,
       [randomUUID(), minutes * 60_000, game.id, player.id, player.name, now],
     )
@@ -234,12 +234,12 @@ export async function joinRoom(player: { id: string; name: string }, roomId: str
   await sweepRooms(now)
   await leaveOtherRoom(player.id, now, roomId)
   return withTx(async (db) => {
-    const { rows: peek } = await db.query("SELECT game_id FROM xq_rooms WHERE id = $1", [roomId])
+    const { rows: peek } = await db.query("SELECT game_id FROM chess_rooms WHERE id = $1", [roomId])
     if (!peek[0]) throw new HttpError(404, "ROOM_NOT_FOUND")
-    const { rows: gameRows } = await db.query("SELECT * FROM xq_games WHERE id = $1 FOR UPDATE", [
+    const { rows: gameRows } = await db.query("SELECT * FROM chess_games WHERE id = $1 FOR UPDATE", [
       String(peek[0].game_id),
     ])
-    const { rows: roomRows } = await db.query("SELECT * FROM xq_rooms WHERE id = $1 FOR UPDATE", [roomId])
+    const { rows: roomRows } = await db.query("SELECT * FROM chess_rooms WHERE id = $1 FOR UPDATE", [roomId])
     if (!roomRows[0] || !gameRows[0]) throw new HttpError(404, "ROOM_NOT_FOUND")
     const room = mapRoom(roomRows[0])
     const g = mapGame(gameRows[0])
@@ -262,15 +262,15 @@ export async function joinRoom(player: { id: string; name: string }, roomId: str
     } else {
       // the previous game is over and the other player left: start a new game in the same room.
       // The remaining player is moved over through the finished game's rematch pointer.
-      const hostIsRed = Math.random() < 0.5
+      const hostIsWhite = Math.random() < 0.5
       const hostSeat = { id: host.id, name: host.name }
       const me = { id: player.id, name: player.name }
       const next = await insertGame(db, {
         mode: "room",
         status: "active",
         timeMs: room.timeMs,
-        red: hostIsRed ? hostSeat : me,
-        black: hostIsRed ? me : hostSeat,
+        white: hostIsWhite ? hostSeat : me,
+        black: hostIsWhite ? me : hostSeat,
         code: null,
         now,
       })
@@ -282,7 +282,7 @@ export async function joinRoom(player: { id: string; name: string }, roomId: str
 
     const slot = host.slot === 1 ? 2 : 1
     await db.query(
-      `UPDATE xq_rooms SET p${slot}_id = $2, p${slot}_name = $3, p${slot}_seen = $4, game_id = $5 WHERE id = $1`,
+      `UPDATE chess_rooms SET p${slot}_id = $2, p${slot}_name = $3, p${slot}_seen = $4, game_id = $5 WHERE id = $1`,
       [room.id, player.id, player.name, now, gameId],
     )
     return gameId

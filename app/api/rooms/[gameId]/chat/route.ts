@@ -6,7 +6,7 @@ type ChatContext = { params: Promise<{ gameId: string }> }
 
 async function getRoomId(gameId: string, playerId: string) {
   const { rows } = await query(
-    `SELECT id FROM xq_rooms
+    `SELECT id FROM chess_rooms
      WHERE game_id = $1 AND (p1_id = $2 OR p2_id = $2)
      LIMIT 1`,
     [gameId, playerId],
@@ -21,7 +21,7 @@ export const GET = route(async (req, ctx: ChatContext) => {
   const roomId = await getRoomId(gameId, player.id)
   const { rows } = await query(
     `SELECT id, player_id, player_name, message, created_at
-     FROM xq_room_messages
+     FROM chess_room_messages
      WHERE room_id = $1
      ORDER BY id DESC
      LIMIT 100`,
@@ -49,9 +49,9 @@ export const POST = route(async (req, ctx: ChatContext) => {
   if (message.length > 500) throw new HttpError(400, "MESSAGE_TOO_LONG")
 
   const { rows } = await query(
-    `INSERT INTO xq_room_messages (room_id, player_id, player_name, message, created_at)
+    `INSERT INTO chess_room_messages (room_id, player_id, player_name, message, created_at)
      SELECT id, $2, $3, $4, $5
-     FROM xq_rooms
+     FROM chess_rooms
      WHERE id = $1 AND (p1_id = $2 OR p2_id = $2)
      RETURNING id, player_id, player_name, message, created_at`,
     [roomId, player.id, player.name, message, Date.now()],

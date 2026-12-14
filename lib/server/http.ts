@@ -36,7 +36,7 @@ export function route<C = unknown>(handler: Handler<C>): Handler<C> {
       if (error instanceof Error && error.message === "DB_NOT_CONFIGURED") {
         return json({ error: "DB_NOT_CONFIGURED" }, 503)
       }
-      console.error("[xiangqi] request failed:", error)
+      console.error("[chess] request failed:", error)
       return json({ error: "SERVER_ERROR" }, 500)
     }
   }
