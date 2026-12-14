@@ -26,7 +26,7 @@ async function createWaitingGame(
   now: number,
 ) {
   const host = { id: player.id, name: player.name }
-  const hostIsWhite = Math.random() < 0.5
+  const hostIsRed = Math.random() < 0.5
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
       await db.query("SAVEPOINT create_room")
@@ -34,8 +34,8 @@ async function createWaitingGame(
         mode,
         status: "waiting",
         timeMs: minutes * 60_000,
-        white: hostIsWhite ? host : null,
-        black: hostIsWhite ? null : host,
+        red: hostIsRed ? host : null,
+        black: hostIsRed ? null : host,
         code: mode === "private" ? generateCode() : null,
         now,
       })
@@ -71,11 +71,11 @@ export const POST = route(async (req) => {
     const code = typeof body.code === "string" ? body.code.trim().toUpperCase().slice(0, 12) : ""
     if (!/^[A-Z0-9]{4,12}$/.test(code)) throw new HttpError(400, "INVALID_CODE")
     const gameId = await withTx(async (db) => {
-      const { rows } = await db.query("SELECT id FROM chess_games WHERE code = $1", [code])
+      const { rows } = await db.query("SELECT id FROM xq_games WHERE code = $1", [code])
       if (!rows[0]) throw new HttpError(404, "ROOM_NOT_FOUND")
       const g = await lockGame(db, String(rows[0].id))
-      if (g.whiteId === player.id || g.blackId === player.id) return g.id
-      if (g.status !== "waiting" || (g.whiteId && g.blackId)) throw new HttpError(409, "ROOM_FULL")
+      if (g.redId === player.id || g.blackId === player.id) return g.id
+      if (g.status !== "waiting" || (g.redId && g.blackId)) throw new HttpError(409, "ROOM_FULL")
       await assertNoActiveGame(db, player.id)
       await leaveRoomTx(db, player.id, now)
       await deleteWaitingGames(db, player.id)
@@ -93,17 +93,17 @@ export const POST = route(async (req) => {
       await assertNoActiveGame(db, player.id)
       await leaveRoomTx(db, player.id, now)
       const { rows: mine } = await db.query(
-        `SELECT id FROM chess_games WHERE status = 'waiting' AND mode = 'random' AND time_ms = $2
-           AND (white_id = $1 OR black_id = $1) LIMIT 1`,
+        `SELECT id FROM xq_games WHERE status = 'waiting' AND mode = 'random' AND time_ms = $2
+           AND (red_id = $1 OR black_id = $1) LIMIT 1`,
         [player.id, minutes * 60_000],
       )
       if (mine[0]) return String(mine[0].id)
       await deleteWaitingGames(db, player.id)
       const { rows } = await db.query(
-        `SELECT * FROM chess_games
+        `SELECT * FROM xq_games
          WHERE status = 'waiting' AND mode = 'random' AND time_ms = $1
-           AND COALESCE(white_id, black_id) <> $2
-           AND GREATEST(white_seen, black_seen) > $3
+           AND COALESCE(red_id, black_id) <> $2
+           AND GREATEST(red_seen, black_seen) > $3
          ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED`,
         [minutes * 60_000, player.id, now - 8_000],
       )
@@ -124,7 +124,7 @@ export const POST = route(async (req) => {
       const g = await lockGame(db, gameId)
       seatOf(g, player.id)
       if (g.status === "waiting") {
-        await db.query("DELETE FROM chess_games WHERE id = $1", [g.id])
+        await db.query("DELETE FROM xq_games WHERE id = $1", [g.id])
         await leaveRoomTx(db, player.id, Date.now())
       }
     })

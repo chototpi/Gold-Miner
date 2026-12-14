@@ -37,7 +37,7 @@ export const POST = route(async (req) => {
     const pi = await verifyPiToken(body.piAccessToken)
     const result = await withTx(async (db) => {
       const { rows } = await db.query(
-        `INSERT INTO chess_players (id, pi_uid, name, created_at) VALUES ($1, $2, $3, $4)
+        `INSERT INTO xq_players (id, pi_uid, name, created_at) VALUES ($1, $2, $3, $4)
          ON CONFLICT (pi_uid) DO UPDATE SET name = EXCLUDED.name RETURNING *`,
         [randomUUID(), pi.uid, pi.username, now],
       )
@@ -50,7 +50,7 @@ export const POST = route(async (req) => {
     const guestToken = typeof body.guestToken === "string" ? body.guestToken : ""
     const existing = guestToken
       ? await query(
-          `SELECT p.* FROM chess_sessions s JOIN chess_players p ON p.id = s.player_id
+          `SELECT p.* FROM xq_sessions s JOIN xq_players p ON p.id = s.player_id
            WHERE s.token_hash = $1 AND p.pi_uid IS NULL`,
           [hashToken(guestToken)],
         )
@@ -61,7 +61,7 @@ export const POST = route(async (req) => {
     } else {
       const result = await withTx(async (db) => {
         const { rows } = await db.query(
-          `INSERT INTO chess_players (id, name, created_at) VALUES ($1, $2, $3) RETURNING *`,
+          `INSERT INTO xq_players (id, name, created_at) VALUES ($1, $2, $3) RETURNING *`,
           [randomUUID(), `Guest ${randomInt(1000, 10000)}`, now],
         )
         const mapped = mapPlayer(rows[0])

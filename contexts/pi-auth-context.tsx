@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { PI_NETWORK_CONFIG } from "@/lib/system-config";
-import { setAuthToken, setInitialSession } from "@/lib/chess/api";
+import { setAuthToken, setInitialSession } from "@/lib/xiangqi/api";
 import type { Product, SDKLiteInstance, UserPurchaseBalance } from "@/lib/sdklite-types";
 
 type PiAuthResult = { accessToken: string; user?: { uid?: string; username?: string } };
@@ -64,7 +64,7 @@ export function PiAuthProvider({ children }: { children: ReactNode }) {
 
       setAuthMessage("Please confirm your Pi sign-in...");
       const auth = await window.Pi!.authenticate(["username"], () => {
-        // This chess app does not create Pi payments during sign-in.
+        // This Xiangqi app does not create Pi payments during sign-in.
       });
       if (!auth?.accessToken) throw new Error("Pi SDK did not return an accessToken. Please sign in again.");
 

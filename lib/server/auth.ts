@@ -28,7 +28,7 @@ export const newToken = () => randomBytes(32).toString("base64url")
 
 export async function createSession(db: Queryable, playerId: string): Promise<string> {
   const token = newToken()
-  await db.query("INSERT INTO chess_sessions (token_hash, player_id, created_at) VALUES ($1, $2, $3)", [
+  await db.query("INSERT INTO xq_sessions (token_hash, player_id, created_at) VALUES ($1, $2, $3)", [
     hashToken(token),
     playerId,
     Date.now(),
@@ -39,7 +39,7 @@ export async function createSession(db: Queryable, playerId: string): Promise<st
 export async function playerFromToken(token: string): Promise<Player | null> {
   if (token.length < 20 || token.length > 200) return null
   const { rows } = await query(
-    `SELECT p.* FROM chess_sessions s JOIN chess_players p ON p.id = s.player_id WHERE s.token_hash = $1`,
+    `SELECT p.* FROM xq_sessions s JOIN xq_players p ON p.id = s.player_id WHERE s.token_hash = $1`,
     [hashToken(token)],
   )
   return rows[0] ? mapPlayer(rows[0]) : null

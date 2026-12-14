@@ -1,7 +1,7 @@
 "use client"
 
 import useSWR from "swr"
-import { api, type OpenRoom } from "@/lib/chess/api"
+import { api, type OpenRoom } from "@/lib/xiangqi/api"
 
 /** Open rooms waiting for a second player. Polls every few seconds while mounted. */
 export function useOpenRooms() {
